@@ -50,7 +50,7 @@ def episodes_card():
 <div class="frame"></div>
 <div style="position:absolute;top:74px;left:80px;right:80px">
   <div class="osw" style="font-size:30px;letter-spacing:6px">The Pastor Who Builds <span class="red">Apps</span> &middot; Season one</div>
-  <div class="anton" style="font-size:112px;margin-top:26px">Eleven builds.<br><span class="red">Eleven conversations.</span></div>
+  <div class="anton" style="font-size:112px;margin-top:26px">Real builds.<br><span class="red">Real conversations.</span></div>
 </div>
 <div class="foot"><span>pastorwhobuildsapps.com/episodes</span><b>✦</b><span>Faith &times; AI</span></div>
 """)
@@ -64,7 +64,7 @@ def ep_card(ep):
 <div style="position:absolute;top:70px;left:76px;right:76px;display:flex;gap:44px;align-items:flex-start">
   <div class="anton red" style="font-size:250px;line-height:.78">{ep['n']:02d}</div>
   <div style="flex:1;padding-top:6px">
-    <div class="osw" style="font-size:24px;letter-spacing:5px">Episode {ep['n']} &middot; {html.escape(ACTS[ep['act']].split(': ')[1])}</div>
+    <div class="osw" style="font-size:24px;letter-spacing:5px">Episode {ep['n']} &middot; Season one</div>
     <div class="anton" style="font-size:{size}px;margin-top:18px">{t}</div>
   </div>
 </div>

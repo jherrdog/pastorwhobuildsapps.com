@@ -13,7 +13,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from episodes import ACTS, EPISODES  # noqa: E402
+from episodes import ACT_BLURBS, ACTS, EPISODES  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://pastorwhobuildsapps.com"
@@ -168,7 +168,7 @@ def ep_card(ep, show_act=False):
     return f"""<a class="ep" href="{ep_path(ep)}">
   <div class="top"><div class="n">{ep['n']:02d}</div>{tag}</div>
   <h3>{e(ep['title'])}</h3>
-  <p>{e(ep['build'].split('. ')[0].rstrip('.'))}.</p>
+  <p>{e(ep['hook'])}</p>
   <span class="more">Episode details &rarr;</span>
 </a>"""
 
@@ -230,7 +230,7 @@ def build_home():
   <div class="eps">
     {''.join(ep_card(ep) for ep in upcoming)}
   </div>
-  <p class="ctas left" style="margin-top:30px"><a class="btn solid" href="/episodes/">All 11 episodes of season one</a></p>
+  <p class="ctas left" style="margin-top:30px"><a class="btn solid" href="/episodes/">All {len(EPISODES)} episodes of season one</a></p>
 </section>
 {listen_section()}
 <section id="for">
@@ -297,7 +297,7 @@ def build_about():
 <section>
   <h2 class="anton">How an episode works</h2>
   <div class="halves">
-    <div class="half"><h3>1. Look what it can do</h3><p>A real build, start to finish. A sermon timer, an office on autopilot, a voice clone, an AI agent running the inbox for a week. You see the prompts, the bugs and the clock.</p></div>
+    <div class="half"><h3>1. Look what it can do</h3><p>A real build, start to finish. A whole show launched in one night, a website for the price of a domain, a commonplace-book app. You see the prompts, the bugs and the clock.</p></div>
     <div class="half"><h3>2. Look what it can do to us</h3><p>Then the fun part: the conversation. What did that just save us, and what did it cost? An honest question or two, a story, and a line of Scripture when it actually helps.</p></div>
   </div>
   <div class="box" style="margin-top:20px">
@@ -321,15 +321,12 @@ def build_about():
 
 # ---------- episodes index ----------
 def build_episodes():
-    desc = ("Season one of The Pastor Who Builds Apps: eleven real AI builds, from a sermon timer to a "
-            "voice clone to an AI agent running the inbox, and the conversations they start.")
-    act_blurbs = {1: "Fun, useful builds anyone wants to copy.",
-                  2: "The wild stuff: rescued chatbots, cloned voices, a memory for your friendships.",
-                  3: "AI friends, rest, grief, and the stuff we decided not to build."}
+    desc = ("Season one of The Pastor Who Builds Apps: real AI builds from my own life, from launching "
+            "this show in one night to the apps I use every day, and the conversations they start.")
     blocks = []
-    for act in (1, 2, 3):
+    for act in sorted(ACTS):
         eps = [ep for ep in EPISODES if ep["act"] == act]
-        blocks.append(f"""<div class="act-h"><h2 class="anton">{e(ACTS[act])}</h2><p>{e(act_blurbs[act])}</p></div>
+        blocks.append(f"""<div class="act-h"><h2 class="anton">{e(ACTS[act])}</h2><p>{e(ACT_BLURBS[act])}</p></div>
 <div class="eps">{''.join(ep_card(ep) for ep in eps)}</div>""")
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "CollectionPage", "url": SITE + "/episodes/", "name": f"Episodes | {SHOW}",
@@ -342,12 +339,12 @@ def build_episodes():
             {"@type": "ListItem", "position": 2, "name": "Episodes", "item": SITE + "/episodes/"}]},
     ]}
     body = head("Episodes", desc, "/episodes/", og="/og/og-episodes.png",
-                og_alt="Season one: eleven builds", jsonld=ld) + nav("/episodes/") + f"""<main id="main">
+                og_alt="Season one: real builds, real conversations", jsonld=ld) + nav("/episodes/") + f"""<main id="main">
 <div class="wrap">
 <header class="phead">
   <div class="kick">Season <b>one</b></div>
-  <h1 class="anton">Eleven builds. <span>Eleven conversations.</span></h1>
-  <p class="lead">Each episode opens with something genuinely cool you can copy, then turns into a real conversation about what it's doing to us. Here's the whole season.</p>
+  <h1 class="anton">Real builds. <span>Real conversations.</span></h1>
+  <p class="lead">Every episode comes from something I actually built: the night this show launched, and the apps I use every day. Something cool you can copy, then a real conversation about what it's doing to us.</p>
 </header>
 <section>
 {''.join(blocks)}
@@ -426,7 +423,7 @@ def build_episode(i, ep):
     <div class="meta" style="margin-top:12px;color:var(--muted)">{e(ACTS[ep['act']])}</div>
   </div>
 </header>
-<p class="hook">&ldquo;{e(ep['hook'].strip('"'))}&rdquo;</p>
+<p class="hook">{e(ep['hook'])}</p>
 {content_note}
 {player}
 <div class="halves">
