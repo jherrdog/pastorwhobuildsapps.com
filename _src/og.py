@@ -41,7 +41,7 @@ def default_card():
   <div class="osw" style="font-size:40px;letter-spacing:.45em;margin-right:-.45em">The Pastor Who</div>
   <div class="anton" style="font-size:230px;margin-top:6px">Builds <span class="red">Apps</span></div>
 </div>
-<div class="foot"><span>Look what it can do</span><b>✦</b><span>Look what it can do to us</span></div>
+<div class="foot"><span>Look at what AI can do</span><b>✦</b><span>Look at what AI can do to us</span></div>
 """)
 
 

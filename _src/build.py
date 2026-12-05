@@ -26,7 +26,7 @@ YOUTUBE = "https://www.youtube.com/@PastorWhoBuildsApps"
 SPOTIFY = ""
 APPLE = ""
 
-TAGLINE = "Look what it can do. Look what it can do to us."
+TAGLINE = "Look at what AI can do. Look at what AI can do to us."
 DESC = ("A pastor builds real apps with AI on camera, then talks about what all "
         "this tech is doing to us. Cool builds, honest faith, no hype, no doom.")
 
@@ -195,7 +195,7 @@ SERIES_LD = {
 
 # ---------- home ----------
 def build_home():
-    marquee_items = ["Look what it can do", "Look what it can do to us", "Faith × AI", "Real builds", "Steal this build"]
+    marquee_items = ["Look at what AI can do", "Look at what AI can do to us", "Faith × AI", "Real builds", "Steal this build"]
     track = "".join(f"<span>{e(t)}</span><b>✦</b>" for t in marquee_items) * 4
     upcoming = [ep for ep in EPISODES][:3]
     ld = {"@context": "https://schema.org", "@graph": [
@@ -207,7 +207,7 @@ def build_home():
 <header class="hero">
   <div class="osw t rise d1">The Pastor Who</div>
   <h1 class="anton rise d2">Builds <span>Apps</span></h1>
-  <div class="bar rise d3"><div>Look what it can do</div><div>Look what it can do to us</div></div>
+  <div class="bar rise d3"><div>Look at what AI can do</div><div>Look at what AI can do to us</div></div>
   <p class="lead rise d4">A working pastor builds genuinely cool stuff with AI, right on screen. Then we talk about it: what it's good for, what it's doing to us, and where faith fits in the middle of all of it. No hype, no doom, no sermon.</p>
   <div class="ctas rise d5">
     <a class="btn red" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">{ICON_YT}Subscribe on YouTube</a>
@@ -219,8 +219,8 @@ def build_home():
 <section id="show" class="dark"><div class="wrap">
   <h2 class="anton">Every episode, two halves</h2>
   <div class="halves">
-    <div class="half"><h3>Look what it can do</h3><p>A real build with real AI tools. The prompt, the code, what worked, what broke, and how long it actually took. Stuff a church, a family or a curious person could use this week.</p></div>
-    <div class="half"><h3>Look what it can do to us</h3><p>Then the good conversation. What is this doing to our attention, our work, our friendships and our souls? Faith comes in the way it does in real life: an honest question, a story, a line of Scripture that suddenly makes sense.</p></div>
+    <div class="half"><h3>Look at what AI can do</h3><p>A real build with real AI tools. The prompt, the code, what worked, what broke, and how long it actually took. Stuff a church, a family or a curious person could use this week.</p></div>
+    <div class="half"><h3>Look at what AI can do to us</h3><p>Then the good conversation. What is this doing to our attention, our work, our friendships and our souls? Faith comes in the way it does in real life: an honest question, a story, a line of Scripture that suddenly makes sense.</p></div>
   </div>
 </div></section>
 <div class="wrap">
@@ -296,8 +296,8 @@ def build_about():
 <section>
   <h2 class="anton">How an episode works</h2>
   <div class="halves">
-    <div class="half"><h3>1. Look what it can do</h3><p>A real build, start to finish. A whole show launched in one night, a website for the price of a domain, a commonplace-book app. You see the prompts, the bugs and the clock.</p></div>
-    <div class="half"><h3>2. Look what it can do to us</h3><p>Then the fun part: the conversation. What did that just save us, and what did it cost? An honest question or two, a story, and a line of Scripture when it actually helps.</p></div>
+    <div class="half"><h3>1. Look at what AI can do</h3><p>A real build, start to finish. A whole show launched in one night, a website for the price of a domain, a commonplace-book app. You see the prompts, the bugs and the clock.</p></div>
+    <div class="half"><h3>2. Look at what AI can do to us</h3><p>Then the fun part: the conversation. What did that just save us, and what did it cost? An honest question or two, a story, and a line of Scripture when it actually helps.</p></div>
   </div>
   <div class="box" style="margin-top:20px">
     <h3 class="osw">3. Steal this build</h3>
@@ -426,8 +426,8 @@ def build_episode(i, ep):
 {content_note}
 {player}
 <div class="halves">
-  <div class="half"><h3>Look what it can do</h3><p>{e(ep['build'])}</p></div>
-  <div class="half"><h3>Look what it can do to us</h3><p>{e(ep['faith'])}</p><p class="ref">{e(ep['ref'])}</p></div>
+  <div class="half"><h3>Look at what AI can do</h3><p>{e(ep['build'])}</p></div>
+  <div class="half"><h3>Look at what AI can do to us</h3><p>{e(ep['faith'])}</p><p class="ref">{e(ep['ref'])}</p></div>
 </div>
 <div class="grid2" style="margin-top:20px">
   <div class="box"><h3 class="osw">Show notes</h3><p style="margin:0">{e(ep['notes'])}</p></div>
