@@ -23,10 +23,10 @@ BASE_CSS = """
 body{width:1200px;height:630px;background:#F5F0E6;color:#1a1a1a;font-family:Inter,sans-serif;overflow:hidden;position:relative}
 .osw{font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase}
 .anton{font-family:Anton,sans-serif;text-transform:uppercase;font-weight:400;line-height:.9}
-.red{color:#D72638}
+.red{color:#FF4F00}
 .frame{position:absolute;inset:28px;border:6px solid #1a1a1a}
 .foot{position:absolute;left:28px;right:28px;bottom:28px;height:74px;background:#1a1a1a;color:#F5F0E6;display:flex;align-items:center;justify-content:space-between;padding:0 40px;font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:4px;font-size:22px}
-.foot b{color:#ff6b78;font-weight:700}
+.foot b{color:#FF4F00;font-weight:700}
 """
 
 
@@ -68,7 +68,7 @@ def ep_card(ep):
     <div class="anton" style="font-size:{size}px;margin-top:18px">{t}</div>
   </div>
 </div>
-<div style="position:absolute;left:76px;bottom:128px;background:#1a1a1a;color:#F5F0E6;padding:12px 20px;border-bottom:8px solid #D72638" class="anton"><span style="font-size:48px">{html.escape(ep['thumb'])}</span></div>
+<div style="position:absolute;left:76px;bottom:128px;background:#1a1a1a;color:#F5F0E6;padding:12px 20px;border-bottom:8px solid #FF4F00" class="anton"><span style="font-size:48px">{html.escape(ep['thumb'])}</span></div>
 <div class="foot"><span>The Pastor Who Builds <b>Apps</b></span><span>pastorwhobuildsapps.com</span></div>
 """)
 
@@ -77,7 +77,7 @@ def icon_html(px):
     return f"""<!doctype html><html><head>{FONTS}<style>
 *{{margin:0}}body{{width:{px}px;height:{px}px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;overflow:hidden}}
 div{{font-family:Anton,sans-serif;font-size:{px*0.78}px;line-height:1;color:#F5F0E6;letter-spacing:-.02em;transform:translateY(-.02em)}}
-span{{color:#D72638}}</style></head><body><div>B<span>A</span></div></body></html>"""
+span{{color:#FF4F00}}</style></head><body><div>B<span>A</span></div></body></html>"""
 
 
 def render(pw_page, markup, w, h):

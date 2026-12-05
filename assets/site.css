@@ -1,4 +1,4 @@
-:root{--cream:#F5F0E6;--ink:#1a1a1a;--red:#D72638;--muted:#5b5750;--paper:rgba(255,255,255,.35)}
+:root{--cream:#F5F0E6;--ink:#1a1a1a;--red:#FF4F00;--muted:#5b5750;--paper:rgba(255,255,255,.35)}
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip;background:var(--cream);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;z-index:0;
@@ -65,7 +65,7 @@ h3.osw{font-size:24px;letter-spacing:2px;margin:0 0 10px}
 .half{padding:34px}
 .half+.half{background:var(--ink);color:var(--cream)}
 .half h3{font-family:Oswald,sans-serif;font-size:26px;text-transform:uppercase;letter-spacing:2px;margin:0 0 12px}
-.half+.half h3{color:#ff6b78}
+.half+.half h3{color:#FF4F00}
 .half p{margin:0 0 .8em}
 .half .ref{font-size:14px;opacity:.8;margin:0}
 
@@ -82,10 +82,6 @@ h3.osw{font-size:24px;letter-spacing:2px;margin:0 0 10px}
 .dark .half:first-child{background:var(--cream);color:var(--ink)}
 .dark .half+.half{background:transparent;color:var(--cream)}
 
-.verse{text-align:center;padding:110px 0}
-.verse q{display:block;font-family:Anton,sans-serif;text-transform:uppercase;font-size:clamp(40px,7vw,88px);line-height:.95;quotes:none;max-width:920px;margin:0 auto}
-.verse q em{font-style:normal;color:var(--red)}
-.verse cite{display:block;margin-top:24px;font-family:Oswald,sans-serif;font-style:normal;letter-spacing:6px;text-transform:uppercase;font-size:16px}
 
 /* episode cards */
 .eps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}

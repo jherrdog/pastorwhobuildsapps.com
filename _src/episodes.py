@@ -24,7 +24,7 @@ EPISODES = [
         "thumb": "90 MINUTES",
         "hook": "A whole show, built in one evening with AI: a YouTube channel, a brand, a domain, a working email and a website. Live after midnight.",
         "build": "The real chat, scrolling by with timestamps. The logo rounds, the domain, the email, and the moment the website first loads. Everything it took to go from \"I think I've got something here\" to a live show in about 90 minutes.",
-        "faith": "The verse on the new website is Psalm 127:1, \"Unless the Lord builds the house.\" The very next verse says it's vain to stay up late, because God gives sleep to those he loves. I put verse 1 on the site at midnight and broke verse 2 doing it. So is this kind of speed a gift, or is it doing something to me?",
+        "faith": "The verse I first put on the website was Psalm 127:1, \"Unless the Lord builds the house.\" The very next verse says it's vain to stay up late, because God gives sleep to those he loves. I put verse 1 on the site at midnight and broke verse 2 doing it. So is this kind of speed a gift, or is it doing something to me?",
         "ref": "Touchstone: Psalm 127:1-2",
         "notes": "The origin story. How this show went from an idea to a live channel, brand and website in a single evening with AI, and the verse that caught me staying up way too late to finish it.",
         "steal": "The full launch checklist: every step from idea to live channel and website, in order.",

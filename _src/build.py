@@ -43,7 +43,7 @@ def released(ep):
 
 # ---------- icons ----------
 ICON_YT = ('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4" '
-           'fill="currentColor"/><path d="M10 8.5v7l6-3.5z" fill="var(--icon-bg,#D72638)"/></svg>')
+           'fill="currentColor"/><path d="M10 8.5v7l6-3.5z" fill="var(--icon-bg,#FF4F00)"/></svg>')
 ICON_SP = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/>'
            '<path d="M6.5 9.2c3.8-1.1 7.9-.8 11 1M7.2 12.4c3.1-.8 6.3-.5 8.9.9M7.8 15.4c2.4-.6 4.8-.4 6.8.7" '
            'stroke="var(--icon-bg,#F5F0E6)" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>')
@@ -87,7 +87,7 @@ def head(title, desc, path, og="/og/og-default.png", og_alt=None, jsonld=None, n
 <title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
 {robots}<link rel="canonical" href="{url}">
-<meta name="theme-color" content="#D72638">
+<meta name="theme-color" content="#FF4F00">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{SHOW}">
 <meta property="og:title" content="{e(full_title)}">
@@ -224,7 +224,6 @@ def build_home():
   </div>
 </div></section>
 <div class="wrap">
-<section class="verse plain"><q>Unless the Lord builds the house, <em>the builders labor in vain.</em></q><cite>Psalm 127:1</cite></section>
 <section id="episodes">
   <h2 class="anton">Coming up</h2>
   <div class="eps">
@@ -476,7 +475,7 @@ def build_meta_files():
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     manifest = {
         "name": SHOW, "short_name": "PWBA", "start_url": "/", "display": "standalone",
-        "background_color": "#F5F0E6", "theme_color": "#D72638",
+        "background_color": "#F5F0E6", "theme_color": "#FF4F00",
         "icons": [{"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"},
                   {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}],
     }
