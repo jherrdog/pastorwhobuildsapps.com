@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--cream:#F5F0E6;--ink:#1a1a1a;--red:#D72638;--muted:#5b5750}
+:root{--cream:#F5F0E6;--ink:#1a1a1a;--red:#FF4F00;--muted:#5b5750}
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip;background:var(--cream);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
@@ -69,10 +69,6 @@ footer a{color:var(--ink)}
 .dark .half{padding:44px}
 .dark .half:first-child{background:var(--cream);color:var(--ink)}
 .dark .half+.half{background:transparent;color:var(--cream)}
-.verse{text-align:center;padding:110px 0}
-.verse q{display:block;font-family:Anton,sans-serif;text-transform:uppercase;font-size:clamp(40px,7vw,88px);line-height:.95;quotes:none;max-width:920px;margin:0 auto}
-.verse q em{font-style:normal;color:var(--red)}
-.verse cite{display:block;margin-top:24px;font-family:Oswald,sans-serif;font-style:normal;letter-spacing:6px;text-transform:uppercase;font-size:16px}
 .rise{opacity:0;transform:translateY(24px);animation:rise .8s cubic-bezier(.2,.8,.2,1) forwards}
 .d1{animation-delay:.1s}.d2{animation-delay:.25s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}.d5{animation-delay:.75s}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -110,7 +106,6 @@ section.plain{border-top:none}
 
 </div></section>
 <div class="wrap">
-<section class="verse plain"><q>Unless the Lord builds the house, <em>the builders labor in vain.</em></q><cite>Psalm 127:1</cite></section>
 <section id="episodes">
   <h2 class="anton">Coming up</h2>
   <div class="eps">
