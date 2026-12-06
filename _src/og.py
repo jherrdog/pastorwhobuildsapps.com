@@ -56,6 +56,17 @@ def episodes_card():
 """)
 
 
+def pitch_card():
+    return page("""
+<div class="frame"></div>
+<div style="position:absolute;top:78px;left:80px;right:80px">
+  <div class="osw" style="display:inline-block;background:#FF4F00;color:#1a1a1a;font-size:34px;letter-spacing:6px;padding:8px 18px">Pitch an app</div>
+  <div class="anton" style="font-size:150px;margin-top:30px">You pitch it.<br><span class="red">I build it.</span></div>
+</div>
+<div class="foot"><span>pastorwhobuildsapps.com/pitch</span><b>✦</b><span>Every episode</span></div>
+""")
+
+
 def ep_card(ep):
     t = html.escape(ep["title"])
     size = 118 if len(ep["title"]) <= 22 else 96 if len(ep["title"]) <= 30 else 84
@@ -93,7 +104,8 @@ def main():
         exe = os.environ.get("CHROMIUM_PATH")
         b = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
         pg = b.new_page()
-        jobs = [("og/og-default.png", default_card()), ("og/og-episodes.png", episodes_card())]
+        jobs = [("og/og-default.png", default_card()), ("og/og-episodes.png", episodes_card()),
+                ("og/og-pitch.png", pitch_card())]
         jobs += [(f"og/og-ep{ep['n']:02d}.png", ep_card(ep)) for ep in EPISODES]
         for rel, markup in jobs:
             png = render(pg, markup, 1200, 630)

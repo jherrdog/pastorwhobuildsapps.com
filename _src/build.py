@@ -32,6 +32,17 @@ DESC = ("A pastor builds real apps with AI on camera, then talks about what all 
 
 e = html.escape
 
+PITCH_SUBJECT = "App pitch"
+PITCH_BODY = ("The app (one line):\n\n"
+              "Who it's for:\n\n"
+              "The problem it solves:\n\n"
+              "Your first name and town, as you'd like them said on the show (or \"keep me anonymous\"):\n")
+
+
+def pitch_mailto():
+    from urllib.parse import quote
+    return f"mailto:{EMAIL}?subject={quote(PITCH_SUBJECT)}&body={quote(PITCH_BODY)}"
+
 
 def ep_path(ep):
     return f"/episodes/{ep['n']:02d}-{ep['slug']}/"
@@ -68,7 +79,7 @@ def listen_buttons(yt=YOUTUBE, sp=SPOTIFY, ap=APPLE, yt_label="Watch on YouTube"
 
 
 # ---------- page shell ----------
-NAV = [("/episodes/", "Episodes"), ("/about/", "About"), ("/#listen", "Listen"), ("/#contact", "Contact")]
+NAV = [("/episodes/", "Episodes"), ("/pitch/", "Pitch an app"), ("/about/", "About"), ("/#contact", "Contact")]
 
 
 def head(title, desc, path, og="/og/og-default.png", og_alt=None, jsonld=None, noindex=False):
@@ -131,7 +142,7 @@ def footer():
     return f"""<div class="wrap">
 <footer class="site">
   <span>&copy; {YEAR} {SHOW}</span>
-  <nav aria-label="Footer"><a href="/episodes/">Episodes</a><a href="/about/">About</a><a href="{YOUTUBE}" rel="noopener">YouTube</a><a href="mailto:{EMAIL}">{EMAIL}</a></nav>
+  <nav aria-label="Footer"><a href="/episodes/">Episodes</a><a href="/pitch/">Pitch an app</a><a href="/about/">About</a><a href="{YOUTUBE}" rel="noopener">YouTube</a><a href="mailto:{EMAIL}">{EMAIL}</a></nav>
 </footer>
 </div>
 </body>
@@ -143,13 +154,32 @@ def contact_section():
     return f"""<section id="contact" class="contact">
   <div class="wrap" style="padding:0">
   <h2 class="anton">Say hello</h2>
-  <p class="prose" style="margin:0 0 24px">Got an idea for a build? A question you want talked through on the show? A story about AI at your church, school or kitchen table? Send it. Every message gets read.</p>
+  <p class="prose" style="margin:0 0 24px">Got an app idea? Pitch it and it could end up on the show. A question you want talked through on the show? A story about AI at your church, school or kitchen table? Send it. Every message gets read.</p>
   <p style="margin:0 0 30px"><a class="mail" href="mailto:{EMAIL}">{EMAIL}</a></p>
   <div class="ctas left">
-    <a class="btn solid" href="mailto:{EMAIL}?subject=Build%20idea">Pitch a build</a>
+    <a class="btn solid" href="/pitch/">Pitch an app</a>
     <a class="btn" href="mailto:{EMAIL}?subject=Question%20for%20the%20show">Ask a question</a>
   </div>
   </div>
+</section>
+"""
+
+
+def pitch_band(heading="Pitch an app", lead=None, on_pitch_page=False):
+    lead = lead or ("Every episode ends with Pitch an App. You send me an app you wish existed, "
+                    "I read one on the show, give it an honest gut call, and try building it with AI right there. "
+                    "If it works, you can grab it from that episode's page.")
+    return f"""<section id="pitch" class="pitchband">
+  <div class="pb-k osw">{"Four steps" if on_pitch_page else "Every episode"}</div>
+  <h2 class="anton">{e(heading)}</h2>
+  <p class="prose">{e(lead)}</p>
+  <ol class="pb-steps">
+    <li><b>You pitch it</b><span>One app you wish existed, for your church, your family, your job or just for fun.</span></li>
+    <li><b>I read it on the show</b><span>First name and town, only if you say so.</span></li>
+    <li><b>Gut call</b><span>Build it, tweak it or pass, and why.</span></li>
+    <li><b>We try it</b><span>AI takes a swing on camera. Whatever it makes goes on the episode page.</span></li>
+  </ol>
+  <p class="ctas left"><a class="btn red" href="{e(pitch_mailto())}">Pitch me an app</a>{"" if on_pitch_page else '<a class="btn" href="/pitch/">How it works</a>'}</p>
 </section>
 """
 
@@ -195,7 +225,7 @@ SERIES_LD = {
 
 # ---------- home ----------
 def build_home():
-    marquee_items = ["Look at what AI can do", "Look at what AI can do to us", "Faith × AI", "Real builds", "Steal this build"]
+    marquee_items = ["Look at what AI can do", "Look at what AI can do to us", "Faith × AI", "Real builds", "Pitch an app", "Steal this build"]
     track = "".join(f"<span>{e(t)}</span><b>✦</b>" for t in marquee_items) * 4
     upcoming = [ep for ep in EPISODES][:3]
     ld = {"@context": "https://schema.org", "@graph": [
@@ -231,6 +261,7 @@ def build_home():
   </div>
   <p class="ctas left" style="margin-top:30px"><a class="btn solid" href="/episodes/">All {len(EPISODES)} episodes of season one</a></p>
 </section>
+{pitch_band()}
 {listen_section()}
 <section id="for">
   <div class="host">
@@ -266,12 +297,13 @@ def build_about():
         ("Are you for AI or against it?", "Both, honestly. These tools can do amazing things. They can also quietly change us. The show looks hard at both, and leaves the hype and the doom to other people."),
         ("What's \"Steal this build\"?", "Every episode ends with something you can take home: the prompt, the file, or the finished app. Grab it from that episode's page here on the site."),
         ("Which AI tools do you use?", "Whatever does the job. You'll see different tools across the season, and the show notes say which one was used and why."),
+        ("Can I pitch an app?", "Yes, that's the best part. Every episode has a Pitch an App segment. Send your idea from the <a href=\"/pitch/\">Pitch an app</a> page."),
         ("Can I suggest an episode?", f"Please do. Email <a href=\"mailto:{EMAIL}?subject=Episode%20idea\">{EMAIL}</a> with the build you want to see or the question you want talked through."),
     ]
     faq_html = "".join(f"<div><h3>{e(q)}</h3><p>{a if '<a' in a else e(a)}</p></div>" for q, a in faqs)
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": html.unescape(
-            a.replace(f'<a href="mailto:{EMAIL}?subject=Episode%20idea">', "").replace("</a>", ""))}}
+            a.replace(f'<a href="mailto:{EMAIL}?subject=Episode%20idea">', "").replace('<a href="/pitch/">', "").replace("</a>", ""))}}
         for q, a in faqs]}
     body = head("About the show", desc, "/about/", jsonld=ld) + nav("/about/") + f"""<main id="main">
 <div class="wrap">
@@ -302,6 +334,10 @@ def build_about():
   <div class="box" style="margin-top:20px">
     <h3 class="osw">3. Steal this build</h3>
     <p style="margin:0">Every episode ends with something to take home: the prompt, the file or the finished app, posted on that episode's page.</p>
+  </div>
+  <div class="box" style="margin-top:20px">
+    <h3 class="osw">4. Pitch an app</h3>
+    <p style="margin:0">Then it's your turn. I read one listener's app pitch, give it a gut call and let AI take a swing at it on camera. <a href="/pitch/">Pitch yours</a>.</p>
   </div>
 </section>
 
@@ -356,6 +392,27 @@ def build_episodes():
 
 
 # ---------- one episode ----------
+def pitch_box(ep):
+    """This episode's Pitch an App. Fill "pitch" in episodes.py once it's recorded:
+    {"app": "...", "from": "First name, town (only as they OK'd it)", "verdict": "Build it", "url": "..."}"""
+    p = ep.get("pitch") or {}
+    if p.get("app"):
+        who = f' Pitched by {e(p["from"])}.' if p.get("from") else ""
+        verdict = f' Gut call: <b>{e(p["verdict"])}</b>.' if p.get("verdict") else ""
+        body = f'<p style="margin:0">This episode&rsquo;s pitch: <b>{e(p["app"])}</b>.{who}{verdict}</p>'
+        if p.get("url"):
+            body += f'<p class="ctas left" style="margin-top:16px"><a class="btn red" href="{e(p["url"])}">Try it</a></p>'
+    else:
+        body = ('<p style="margin:0">Every episode ends with a listener&rsquo;s app idea: read on the show, '
+                'a gut call, and AI takes a swing at it on camera. This one could be yours.</p>')
+    return f"""<div class="box pitchbox" style="margin-top:20px">
+  <h3 class="osw">Pitch an app</h3>
+  {body}
+  <p class="ctas left" style="margin-top:16px"><a class="btn" href="{e(pitch_mailto())}">Pitch me an app</a><a class="btn" href="/pitch/">How it works</a></p>
+</div>"""
+
+
+
 def build_episode(i, ep):
     path = ep_path(ep)
     n2 = f"{ep['n']:02d}"
@@ -433,6 +490,7 @@ def build_episode(i, ep):
   <div class="box"><h3 class="osw">Show notes</h3><p style="margin:0">{e(ep['notes'])}</p></div>
   <div class="box"><h3 class="osw">Steal this build</h3><p style="margin:0">{e(ep['steal'])}</p>{steal_cta}</div>
 </div>
+{pitch_box(ep)}
 <section style="margin-top:60px">
   <h2 class="anton">{"Watch &amp; listen" if is_out else "Don't miss it"}</h2>
   {"" if is_out else '<p class="prose muted" style="margin-top:-10px">Subscribe on YouTube and you&rsquo;ll get it the day it drops.</p>'}
@@ -447,6 +505,56 @@ def build_episode(i, ep):
 </main>
 """ + footer()
     write(path.strip("/") + "/index.html", body)
+
+
+def build_pitch():
+    desc = ("Pitch an App: every episode of The Pastor Who Builds Apps ends with a listener's app idea. "
+            "Send yours, hear it on the show, and watch AI take a swing at building it.")
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "url": SITE + "/pitch/", "name": f"Pitch an app | {SHOW}",
+         "isPartOf": {"@id": SITE + "/#show"}, "description": desc},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Pitch an app", "item": SITE + "/pitch/"}]},
+    ]}
+    good = [
+        ("Small and real", "A problem you actually have. \"A sign-up sheet for our potluck that doesn't need an account\" beats \"an app that fixes the church.\""),
+        ("For someone", "Your church, your small group, your classroom, your kids, your team, you. Say who'd use it."),
+        ("One sentence", "If you can say it in one line, AI can usually take a real swing at it in a few minutes."),
+        ("Weird is welcome", "Silly, specific and oddly niche pitches make the best segments."),
+    ]
+    good_html = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in good)
+    body = head("Pitch an app", desc, "/pitch/", og="/og/og-pitch.png",
+                og_alt="Pitch an App: you pitch it, I build it", jsonld=ld) + nav("/pitch/") + f"""<main id="main">
+<div class="wrap">
+<header class="phead">
+  <div class="kick">Every <b>episode</b></div>
+  <h1 class="anton">You pitch it.<br><span>I build it.</span></h1>
+  <p class="lead">Got an app you wish existed? Every episode ends with Pitch an App: I read one listener&rsquo;s idea on the show, give it an honest gut call, and let AI take a swing at building it right there.</p>
+  <p class="ctas left" style="margin-top:30px"><a class="btn red" href="{e(pitch_mailto())}">Pitch me an app</a></p>
+  <p class="muted" style="margin:14px 0 0;font-size:15px">Opens an email to {EMAIL} with a short template. Or just write it however you like.</p>
+</header>
+</div>
+<div class="wrap">
+{pitch_band("How it works", "A few minutes of the show, and sometimes a brand new app by the end of it.", on_pitch_page=True)}
+<section>
+  <h2 class="anton">What makes a great pitch</h2>
+  <div class="faq">{good_html}</div>
+</section>
+<section>
+  <h2 class="anton">The fine print</h2>
+  <div class="faq">
+    <div><h3>Your name</h3><p>I only say your first name and town on air if you tell me to. Otherwise you&rsquo;re &ldquo;a listener.&rdquo;</p></div>
+    <div><h3>Keep it public</h3><p>Leave out anything private about other people, your church or your work. Assume the pitch gets read out loud.</p></div>
+    <div><h3>Not every pitch</h3><p>I read every one, but only one makes each episode. Good ones that don&rsquo;t fit yet stay on the list.</p></div>
+    <div><h3>What gets built</h3><p>Whatever AI makes on the show is shared on that episode&rsquo;s page so anyone can use it, you included.</p></div>
+  </div>
+</section>
+{contact_section()}
+</div>
+</main>
+""" + footer()
+    write("pitch/index.html", body)
 
 
 def build_404():
@@ -465,7 +573,7 @@ def build_404():
 
 
 def build_meta_files():
-    urls = ["/", "/episodes/", "/about/"] + [ep_path(ep) for ep in EPISODES]
+    urls = ["/", "/episodes/", "/pitch/", "/about/"] + [ep_path(ep) for ep in EPISODES]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
@@ -488,6 +596,7 @@ if __name__ == "__main__":
     build_episodes()
     for i, ep in enumerate(EPISODES):
         build_episode(i, ep)
+    build_pitch()
     build_404()
     build_meta_files()
-    print("Built", 4 + len(EPISODES), "pages")
+    print("Built", 5 + len(EPISODES), "pages")

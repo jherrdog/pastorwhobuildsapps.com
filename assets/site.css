@@ -161,3 +161,19 @@ footer.site nav{display:flex;gap:16px;flex-wrap:wrap}
   .half,.dark .half{padding:26px}
   .box{padding:22px}
 }
+
+/* Pitch an App */
+.pitchband{background:var(--ink);color:var(--cream);margin:0 -20px;padding:80px 20px;border-top:none}
+.pitchband h2{color:var(--cream);margin-top:6px}
+.pitchband .pb-k{display:inline-block;background:var(--red);color:var(--ink);padding:6px 14px;letter-spacing:4px;font-size:15px;text-transform:uppercase}
+.pitchband .prose{color:var(--cream);opacity:.9}
+.pb-steps{list-style:none;padding:0;margin:34px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:pb}
+.pb-steps li{border-top:4px solid var(--red);padding-top:14px;counter-increment:pb}
+.pb-steps li::before{content:"0" counter(pb);display:block;font-family:Anton,sans-serif;font-size:44px;color:var(--red);line-height:1;margin-bottom:8px}
+.pb-steps b{display:block;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:1px;font-size:20px;margin-bottom:6px}
+.pb-steps span{opacity:.85}
+.pitchband .btn{border-color:var(--cream);color:var(--cream)}
+.pitchband .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.pitchbox{border-left:12px solid var(--red)}
+@media (max-width:760px){.pb-steps{grid-template-columns:1fr 1fr}}
+@media (max-width:460px){.pb-steps{grid-template-columns:1fr}}
