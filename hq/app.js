@@ -590,17 +590,29 @@ const TOKEN_LINK = 'https://github.com/settings/personal-access-tokens/new?name=
 function vSetup() {
   return `<div class="setup">${!isStandalone() ? a2hs() : ''}<img class="logo" src="icons/icon-512.png" alt=""><h1 class="ptitle">Show <span class="r">HQ</span></h1>
   <p class="psub" style="font-size:16px">Your show, on your phone. It saves to a private GitHub repo of yours and stays in step with Show HQ on your Mac. Same as Cardeck. About two minutes, once.</p>
+  <div class="card" style="margin-top:6px"><span class="lbl">Easiest: set it up from your Mac</span><p style="margin:0 0 10px;font-size:15px">No GitHub sign-in on this phone. On your Mac, open <b>Show HQ</b> and click <b>Phone sync</b> at the bottom left. Follow the three steps there, then click <b>Copy link for iPhone</b>.</p>
+    <form class="form" id="linkf"><label><span>Paste that link here</span><input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://pastorwhobuildsapps.com/hq/#/connect=\u2026"></label><p class="msg" id="linkmsg" hidden></p><button class="btn red wide">Connect</button></form>
+    <p class="muted small" style="margin:10px 0 0">The paste works through your Apple ID clipboard. You can also AirDrop or text the link to yourself and open it.</p></div>
+  <details style="margin-top:14px"><summary class="muted small" style="padding:6px 0">Or do it all on this phone</summary>
   <ol class="steps">
     <li><b>Make the private repo</b>Name and privacy are filled in. Just tap <b>Create repository</b> at the bottom.<br><a class="btn line" href="${REPO_LINK}" target="_blank" rel="noopener">Open GitHub</a></li>
     <li><b>Make an access token</b>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <code>show-hq-data</code>. Everything else is filled in. Tap <b>Generate token</b> and copy it.<br><a class="btn line" href="${TOKEN_LINK}" target="_blank" rel="noopener">Open the token form</a></li>
     <li><b>Paste it here</b><form class="form" id="setupf" style="margin-top:10px"><label><span>Access token</span><input name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required></label>
       <details><summary class="muted small">Different account or repo?</summary><div class="form" style="margin-top:8px"><label><span>GitHub account</span><input name="owner" value="${esc(SET?.owner || 'jherrdog')}" autocapitalize="off"></label><label><span>Repo</span><input name="repo" value="${esc(SET?.repo || 'show-hq-data')}" autocapitalize="off"></label></div></details>
       <p class="msg" id="setupmsg" hidden></p><button class="btn red wide">Connect</button></form></li>
-  </ol>
+  </ol></details>
   <p class="muted small">Have a link from your Mac or another phone? Just open it and you’re connected.</p>
   <button class="btn line wide" data-act="localonly">Use it on this phone only for now</button></div>`;
 }
 function afterSetup() {
+  const lf = $('#linkf');
+  if (lf) lf.addEventListener('submit', async ev => {
+    ev.preventDefault(); const m = $('#linkmsg'), v = String(new FormData(lf).get('link') || '').trim();
+    const say = (t, ok) => { m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); m.hidden = false; };
+    let s = null; try { const j = JSON.parse(b64urlD(v.split('connect=')[1].trim())); if (j.owner && j.repo && j.token) s = { owner: j.owner, repo: j.repo, token: j.token }; } catch (_) { }
+    if (!s) return say('That isn\u2019t the link from your Mac. In Show HQ on the Mac, click Phone sync, then Copy link for iPhone.');
+    say('Connecting\u2026', true); await connect(s, say);
+  });
   const f = $('#setupf'); if (!f) return;
   f.addEventListener('submit', async ev => {
     ev.preventDefault(); const d = new FormData(f), m = $('#setupmsg');
