@@ -268,7 +268,7 @@ details.later[open] summary{margin-bottom:10px}
 .steps{list-style:none;padding:0;margin:18px 0;display:flex;flex-direction:column;gap:12px;counter-reset:s}
 .steps li{position:relative;padding:14px 16px 14px 56px;background:var(--card);border:1px solid var(--rule);border-radius:16px;counter-increment:s;font-size:15px}
 .steps li::before{content:counter(s);position:absolute;left:16px;top:12px;font:400 28px/1 Anton,Impact,sans-serif;color:var(--red)}
-.steps li b{display:block;font-size:16px;margin-bottom:4px}
+.steps li>b:first-child{display:block;font-size:16px;margin-bottom:4px}
 .steps li .btn{margin-top:10px}
 .steps code{font-size:14px;background:var(--soft);padding:1px 6px;border-radius:6px}
 .form{display:flex;flex-direction:column;gap:10px}
