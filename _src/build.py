@@ -580,7 +580,7 @@ def build_meta_files():
         sm.append(f"  <url><loc>{SITE}{u}</loc></url>")
     sm.append("</urlset>")
     write("sitemap.xml", "\n".join(sm) + "\n")
-    write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /hq/\n\nSitemap: {SITE}/sitemap.xml\n")
     manifest = {
         "name": SHOW, "short_name": "PWBA", "start_url": "/", "display": "standalone",
         "background_color": "#F5F0E6", "theme_color": "#FF4F00",

@@ -1,0 +1,682 @@
+/* Show HQ for iPhone.
+   Same data as the Mac app (episodes, concepts, todos, notes, shorts, canvas). It lives on this phone and in a
+   private GitHub repo of yours (hq.json). The Mac app syncs with the same file, so both stay in step.
+   Nothing here talks to any server except api.github.com, with your own token. */
+'use strict';
+(() => {
+try { const t = localStorage.getItem('hq.theme'); if (t && t !== 'auto') document.documentElement.dataset.theme = t; } catch (_) { }
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clone = v => JSON.parse(JSON.stringify(v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtD = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+const ago = t => { if (!t) return ''; const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return fmtD(t); };
+const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+const spoken = t => { const s = Math.round(words(t) / 2.5); return s < 60 ? `about ${s} sec` : `about ${Math.floor(s / 60)} min ${s % 60 ? (s % 60) + ' sec' : ''}`.trim(); };
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ICON = {
+  right: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  grip: '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
+  film: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',
+  todo: '<svg viewBox="0 0 24 24"><path d="m4 7 2 2 4-4M4 16l2 2 4-4M13 7h7M13 16h7"/></svg>',
+  canvas: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M11 7h4a2 2 0 0 1 2 2v4"/></svg>',
+  folder: '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+  ideas: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg>',
+};
+
+/* ---------------- the show's shape (same as the Mac app) ---------------- */
+const STAGES = [['idea', 'Idea'], ['scripted', 'Concept ready'], ['recorded', 'Recorded'], ['edited', 'Edited'], ['published', 'Published']];
+const BEATS = [
+  { k: 'hook', t: 'Cold open', m: '1 min', p: 'The moment that hooks people in the first ten seconds. Claude cuts it from your best lines after you record.' },
+  { k: 'intro', t: 'Hello and today’s question', m: '2 min', p: '[Who you are, in one line.] [Today’s question, in your words.]' },
+  { k: 'build', t: 'Look at what AI can do', m: '13 min', p: 'The real thing you built or lived: the tool, the problem, what worked, what broke.', k2: 'onscreen', p2: 'What viewers see on screen.' },
+  { k: 'turn', t: 'The turn', m: '1 line', p: '“That’s what it can do. Now… what’s it doing to us?”' },
+  { k: 'faith', t: '…what it can do to us', m: '13 min', p: 'One honest question. A story, a line of Scripture, a worry.' },
+  { k: 'steal', t: 'Steal this build', m: '2 min', p: 'The prompt or file viewers can copy from the show notes.' },
+  { k: 'pitch', t: 'Pitch an App', m: '3 min', p: 'A listener’s app idea: whose pitch, your gut call (build it, tweak it or pass), and what AI built on camera.', hot: 1 },
+  { k: 'close', t: 'Close', m: '1 min', p: 'Where to find the show, and a tease for next time.' }];
+const SHST = [['idea', 'To film'], ['filmed', 'Filmed'], ['posted', 'Posted']];
+const DETAILS = [['role', 'Its role in the run', 'The proof, the price tag, the fun one…'], ['why', 'How it fits', 'Why this episode, why here.'], ['short', 'Short or clip', 'The 30-second version for Shorts and Reels.'], ['prod', 'Production notes', 'Cameras, setup, where things live.'], ['notes', 'Notes', 'Anything else.']];
+
+const norm = d => { d = d && typeof d === 'object' ? d : {}; const a = k => Array.isArray(d[k]) ? d[k] : []; const c = d.canvas && typeof d.canvas === 'object' ? d.canvas : {}; const b = k => Array.isArray(c[k]) ? c[k] : []; return { episodes: a('episodes'), concepts: a('concepts'), todos: a('todos'), notes: a('notes'), shorts: a('shorts'), canvas: { notes: b('notes'), links: b('links'), groups: b('groups') } }; };
+const epLabel = e => e.n === 0 ? 'Trailer' : 'Episode ' + e.n;
+const epNum = e => e.n === 0 ? 'T' : String(e.n);
+const stageIx = e => Math.max(0, STAGES.findIndex(s => s[0] === e.stage));
+const sortedEps = () => [...S.episodes].sort((a, b) => (a.n ?? 99) - (b.n ?? 99));
+const isMine = x => x.by === 'jeremy' || (x.raw && x.by !== 'claude');
+const filled = (e, k) => !!String(e[k] || '').trim();
+const beatsDone = e => BEATS.filter(b => filled(e, b.k)).length;
+const dots = e => `<span class="dots" aria-label="${beatsDone(e)} of ${BEATS.length} beats">${BEATS.map(b => `<i class="${filled(e, b.k) ? 'on' : ''}${b.hot ? ' hot' : ''}"></i>`).join('')}</span>`;
+const ep = id => S.episodes.find(e => e.id === id);
+
+/* ---------------- three-way merge (identical copy runs in the Mac app) ---------------- */
+const Merge = (() => {
+  const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const canon = v => JSON.stringify(v === undefined ? null : v, (k, x) => isObj(x) ? Object.keys(x).sort().reduce((o, y) => (o[y] = x[y], o), {}) : x);
+  const eq = (a, b) => (a === undefined) === (b === undefined) && canon(a) === canon(b);
+  const keyOf = x => isObj(x) ? (x.id != null ? 'i:' + x.id : (x.a != null && x.b != null ? 'l:' + x.a + '>' + x.b : null)) : null;
+  const idArr = a => Array.isArray(a) && a.every(x => keyOf(x) != null);
+  function merge(b, l, r) {
+    if (eq(l, r)) return l;
+    if (eq(b, l)) return r;
+    if (eq(b, r)) return l;
+    if (idArr(l) && idArr(r) && (b == null || idArr(b))) return mergeArr(b || [], l, r);
+    if (isObj(l) && isObj(r)) {
+      const bb = isObj(b) ? b : {}, out = {};
+      for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) { const v = merge(bb[k], l[k], r[k]); if (v !== undefined) out[k] = v; }
+      return out;
+    }
+    return l;
+  }
+  function mergeArr(b, l, r) {
+    const B = new Map(b.map(x => [keyOf(x), x])), L = new Map(l.map(x => [keyOf(x), x])), R = new Map(r.map(x => [keyOf(x), x]));
+    const order = r.map(keyOf);
+    l.forEach((x, i) => { const k = keyOf(x); if (!R.has(k)) { const at = i ? order.indexOf(keyOf(l[i - 1])) : -1; order.splice(at + 1, 0, k); } });
+    const out = [], seen = new Set();
+    for (const k of order) {
+      if (seen.has(k)) continue; seen.add(k);
+      const bi = B.get(k), li = L.get(k), ri = R.get(k); let v;
+      if (li === undefined && ri === undefined) v = undefined;
+      else if (bi !== undefined && li === undefined) v = eq(bi, ri) ? undefined : ri;
+      else if (bi !== undefined && ri === undefined) v = eq(bi, li) ? undefined : li;
+      else if (li === undefined) v = ri;
+      else if (ri === undefined) v = li;
+      else v = merge(bi, li, ri);
+      if (v !== undefined) out.push(v);
+    }
+    return out;
+  }
+  return { merge, eq };
+})();
+
+/* ---------------- storage ---------------- */
+const K = { doc: 'hq.doc', base: 'hq.base', sha: 'hq.sha', set: 'hq.settings', files: 'hq.files', sup: 'hq.sup', last: 'hq.last' };
+const lget = (k, d = null) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
+const lset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } };
+let S = norm(lget(K.doc));
+let BASE = lget(K.base);
+let SHA = lget(K.sha);
+let FILESDOC = lget(K.files);
+const superseded = new Set(lget(K.sup, []));
+const persist = () => lset(K.doc, S);
+
+/* Settings live in localStorage and in a first-party cookie, so setting up in Safari carries over when you
+   Add to Home Screen (iOS copies the site's cookies into the new app at that moment). */
+const COOKIE = 'showhq';
+const b64urlE = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64urlD = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+function loadSettings() {
+  let s = lget(K.set);
+  if (!s) { try { const m = document.cookie.split(/;\s*/).find(x => x.startsWith(COOKIE + '=')); if (m) s = JSON.parse(b64urlD(m.slice(COOKIE.length + 1))); } catch (_) { } }
+  return s && s.owner && s.repo && s.token ? { owner: s.owner, repo: s.repo, token: s.token } : null;
+}
+function saveSettings(s) {
+  lset(K.set, s);
+  const path = location.pathname.replace(/[^/]*$/, '');
+  if (s) document.cookie = `${COOKIE}=${b64urlE(JSON.stringify(s))}; Max-Age=31536000; Path=${path}; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
+  else document.cookie = `${COOKIE}=; Max-Age=0; Path=${path}`;
+}
+let SET = loadSettings();
+
+/* ---------------- GitHub ---------------- */
+const b64e = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(x); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g, '')), c => c.charCodeAt(0)));
+class GitHub {
+  constructor(s) { this.s = s; this.base = `https://api.github.com/repos/${encodeURIComponent(s.owner)}/${encodeURIComponent(s.repo)}`; }
+  async req(method, path, body, allow = []) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await this.once(method, path, body, allow); }
+      catch (e) {
+        const busy = e.offline || e.status >= 500 || e.status === 429;
+        if (!busy || attempt >= 2 || (e.offline && !navigator.onLine)) throw e;
+        await sleep(1200 * (attempt + 1) ** 2);
+      }
+    }
+  }
+  async once(method, path, body, allow) {
+    let res;
+    try {
+      res = await fetch(this.base + path, { method, cache: 'no-store', headers: { Authorization: `Bearer ${this.s.token}`, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    } catch (_) { const err = new Error('You appear to be offline.'); err.offline = true; throw err; }
+    if (!res.ok) {
+      if (allow.includes(res.status)) return null;
+      let msg = ''; try { msg = (await res.json()).message || ''; } catch (_) { }
+      const err = new Error(msg || `GitHub error ${res.status}`); err.status = res.status; throw err;
+    }
+    return res.status === 204 ? null : res.json();
+  }
+  repo() { return this.req('GET', ''); }
+  async get(path) { const r = await this.req('GET', `/contents/${path}`, null, [404]); return r && r.content != null ? { sha: r.sha, text: b64d(r.content) } : null; }
+  put(path, text, sha, message) { return this.req('PUT', `/contents/${path}`, { message, content: b64e(text), ...(sha ? { sha } : {}) }); }
+}
+let gh = SET ? new GitHub(SET) : null;
+
+/* ---------------- sync ---------------- */
+const DOC = 'hq.json', FILES = 'files.json';
+let syncing = false, again = false, syncT = null, lastOk = lget(K.last, 0), syncErr = null, filesAt = 0;
+function setSync(state, err) {
+  syncErr = err || null;
+  const b = $('#sync'); if (!b) return;
+  b.dataset.s = state;
+  $('#synctx').textContent = !SET ? 'This phone' : state === 'busy' ? 'Syncing' : state === 'pending' ? 'Saving' : state === 'ok' ? 'Synced' : state === 'off' ? 'Offline' : state === 'err' ? 'Sync problem' : 'Synced';
+}
+function scheduleSync(ms = 1200) { if (!SET) return; clearTimeout(syncT); syncT = setTimeout(sync, ms); if (!syncing) setSync('pending'); }
+async function sync() {
+  if (!SET || !gh) return;
+  if (syncing) { again = true; return; }
+  syncing = true; clearTimeout(syncT); setSync('busy');
+  try {
+    for (let tries = 0; ; tries++) {
+      const got = await gh.get(DOC);
+      let remote = null, sha = null;
+      if (got) {
+        if (superseded.has(got.sha) && BASE) { remote = BASE; sha = SHA; } // GitHub sometimes serves the copy we just replaced for a few seconds
+        else { remote = norm(JSON.parse(got.text)); sha = got.sha; }
+      }
+      const merged = norm(remote ? Merge.merge(BASE, S, remote) : S);
+      if (!Merge.eq(merged, S)) { S = clone(merged); persist(); softRender(); }
+      if (!remote || !Merge.eq(merged, remote)) {
+        try {
+          const r = await gh.put(DOC, JSON.stringify(merged, null, 1) + '\n', sha, 'Show HQ: update from iPhone');
+          if (sha) { superseded.add(sha); lset(K.sup, [...superseded].slice(-40)); }
+          SHA = r.content.sha;
+        } catch (e) { if ((e.status === 409 || e.status === 422) && tries < 3) { await sleep(600); continue; } throw e; }
+      } else SHA = sha;
+      BASE = clone(merged); lset(K.base, BASE); lset(K.sha, SHA); break;
+    }
+    lastOk = Date.now(); lset(K.last, lastOk); setSync('ok');
+    if (Date.now() - filesAt > 5 * 60e3) { filesAt = Date.now(); gh.get(FILES).then(f => { if (f) { FILESDOC = JSON.parse(f.text); lset(K.files, FILESDOC); if (route()[0] === 'files') softRender(); } }).catch(() => { }); }
+  } catch (e) {
+    setSync(e.offline ? 'off' : 'err', e);
+    if (e.status === 401) toast('GitHub didn’t accept the access token. Open Settings to reconnect.');
+  }
+  syncing = false;
+  if (again) { again = false; sync(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (syncT) sync(); });
+setInterval(() => { if (document.visibilityState === 'visible' && !syncing) sync(); }, 30000);
+addEventListener('online', () => sync());
+
+function commit(quiet) { persist(); scheduleSync(); if (!quiet) render(); }
+
+/* ---------------- toast ---------------- */
+let undoFn = null, toastT = null;
+function toast(msg, fn) {
+  undoFn = fn || null; $('#toastmsg').textContent = msg; $('#undo').hidden = !fn; $('#toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; undoFn = null; }, 5000);
+}
+$('#undo').onclick = () => { if (undoFn) { undoFn(); undoFn = null; commit(); } $('#toast').hidden = true; };
+function arm(btn, fn, txt = 'Delete?') {
+  if (btn.classList.contains('armed')) { fn(); return; }
+  const old = btn.innerHTML; btn.classList.add('armed'); btn.textContent = txt;
+  setTimeout(() => { if (btn.isConnected) { btn.classList.remove('armed'); btn.innerHTML = old; } }, 3000);
+}
+function removeFrom(arr, id, label) { const i = arr.findIndex(x => x.id === id); if (i < 0) return; const [it] = arr.splice(i, 1); commit(); toast(label + ' deleted', () => arr.splice(i, 0, it)); }
+
+/* ---------------- routing ---------------- */
+const route = () => (location.hash || '#/today').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+const TABOF = { today: 'today', ideas: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'more', files: 'more', settings: 'more' };
+let pendingRender = false;
+function typing() { const a = document.activeElement; return a && a.matches('input,textarea,select') && (a.closest('#view') || a.closest('#sheet')); }
+function softRender() { if (typing() || !$('#sheet').hidden) { pendingRender = true; return; } render(); }
+document.addEventListener('focusin', e => { if (e.target.matches('textarea,input:not([type=checkbox]):not([type=range])')) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { document.body.classList.remove('typing'); if (pendingRender && $('#sheet').hidden) { pendingRender = false; render(); } } }, 60));
+
+function render() {
+  const r = route(), v = $('#view');
+  if (r[0].startsWith('connect=')) { handleConnect(r[0].slice(8)); return; }
+  if (!SET && !lget('hq.local') && r[0] !== 'settings') { setTop('', null); v.innerHTML = vSetup(); afterSetup(); $('#tabs').hidden = true; return; }
+  $('#tabs').hidden = false;
+  const tab = TABOF[r[0]] || 'today';
+  $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false'));
+  const views = { today: vToday, ideas: vIdeas, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings };
+  const fn = views[r[0]] || vToday;
+  v.innerHTML = fn(r);
+  (AFTER[r[0]] || (() => { }))(r);
+}
+const AFTER = {};
+function setTop(title, back) {
+  $('#ttl').textContent = title || '';
+  const b = $('#back'); b.hidden = !back;
+  if (back) { $('#backlbl').textContent = back[0]; b.onclick = () => { location.hash = back[1]; }; }
+}
+let lastRoute = '';
+addEventListener('hashchange', () => { const h = location.hash; render(); if (h.split('/').slice(0, 2).join('/') !== lastRoute) { scrollTo(0, 0); } lastRoute = h.split('/').slice(0, 2).join('/'); });
+addEventListener('scroll', () => $('#top').classList.toggle('lined', scrollY > 30), { passive: true });
+
+/* ---------------- views: today ---------------- */
+function vToday() {
+  setTop('Today', null);
+  const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const eps = sortedEps(), next = eps.find(e => e.stage !== 'published');
+  const todos = S.todos.filter(t => !t.done).slice(0, 4);
+  const raw = S.concepts.filter(c => c.raw).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
+  const emptyShow = !S.episodes.length && !S.concepts.length;
+  return `${!isStandalone() ? a2hs() : ''}
+  <h1 class="hello">${esc(hi)},<br><span>Jeremy</span></h1>
+  <p class="date">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
+  <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
+  ${emptyShow ? `<div class="card" style="margin-top:14px"><b>Your show is on its way.</b><p class="muted small" style="margin:6px 0 0">${SET ? 'Open Show HQ on your Mac once. It sends your episodes, ideas and storyboards here, and keeps both in step from then on.' : 'This phone isn’t syncing yet. Connect it in Settings to bring your show over from the Mac.'}</p></div>` : ''}
+  ${next ? `<section class="next"><p class="nl"><span>Up next · ${esc(epLabel(next))}</span><span>${esc(STAGES[stageIx(next)][1])}</span></p>
+    <h2>${esc(next.title || 'Untitled')}</h2>${next.hook || next.build ? `<p>${esc(next.hook || next.build)}</p>` : ''}
+    <div class="bar"><i style="width:${Math.round(beatsDone(next) / BEATS.length * 100)}%"></i></div>
+    <div class="row"><a class="btn red" style="flex:1;text-decoration:none" href="#/ep/${esc(next.id)}">Open storyboard</a><span class="btn ghost" style="pointer-events:none">${beatsDone(next)} of ${BEATS.length}</span></div></section>` : ''}
+  ${eps.length ? `<div class="h2"><h2>Season one</h2><a href="#/episodes">All episodes</a></div>
+  <div class="season">${eps.map(e => `<button data-go="#/ep/${esc(e.id)}"><b>${esc(epNum(e))}</b><span class="t">${esc(e.title || 'Untitled')}</span><span class="sg s${stageIx(e)}" style="align-self:flex-start">${esc(STAGES[stageIx(e)][1])}</span>${dots(e)}</button>`).join('')}</div>` : ''}
+  <div class="h2"><h2>To-dos</h2><a href="#/todos">All</a></div>
+  ${todos.length ? `<ul class="list">${todos.map(todoLi).join('')}</ul>` : `<div class="empty">Nothing on the list.</div>`}
+  ${raw.length ? `<div class="h2"><h2>Latest ideas</h2><a href="#/ideas">My ideas</a></div><ul class="list">${raw.map(rawCard).join('')}</ul>` : ''}`;
+}
+const a2hs = () => `<div class="a2hs">${ICON.share}<span><b>Make it an app.</b> Tap Share, then <b>Add to Home Screen</b>. It opens full screen, already connected.</span></div>`;
+const todoLi = t => `<li class="card todo${t.done ? ' done' : ''}" data-tid="${esc(t.id)}"><button class="chk" data-act="tick" aria-label="${t.done ? 'Mark not done' : 'Mark done'}">${ICON.check}</button><textarea class="tx" rows="1" data-todo="${esc(t.id)}" aria-label="To-do">${esc(t.text)}</textarea><button class="ib" data-act="deltodo" aria-label="Delete">${ICON.x}</button></li>`;
+
+/* ---------------- views: ideas ---------------- */
+const rawCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div class="meta"><span class="pill me">Your idea</span><span class="when">${esc(fmtD(c.at))}</span></div>
+  <p class="tx tap" data-act="editraw">${esc(c.text)}</p>
+  <div class="act"><button class="ib" data-act="delconcept" aria-label="Delete">${ICON.trash}</button><button class="btn line" data-act="editraw">Edit</button><button class="btn red" data-act="promote">Add to the run</button></div></li>`;
+function vIdeas() {
+  setTop('My ideas', null);
+  const raw = S.concepts.filter(c => c.raw).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const mineConcepts = S.concepts.filter(c => !c.raw && isMine(c));
+  const inRun = sortedEps().filter(isMine);
+  const later = S.concepts.filter(c => !c.raw && c.by === 'claude');
+  return `<h1 class="ptitle">My <span class="r">ideas</span></h1><p class="psub">Everything you drop in, in your own words. When one’s ready, add it to the run.</p>
+  <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
+  <div class="h2"><h2>Waiting</h2><span class="muted small">${raw.length + mineConcepts.length}</span></div>
+  ${raw.length + mineConcepts.length ? `<ul class="list">${raw.map(rawCard).join('')}${mineConcepts.map(conceptCard).join('')}</ul>` : `<div class="empty">Nothing waiting. Tap the orange + any time something happens.</div>`}
+  <div class="h2"><h2>In the run</h2><a href="#/episodes">Episodes</a></div>
+  ${inRun.length ? `<ul class="list">${inRun.map(e => `<li><a class="card idea tap" style="text-decoration:none" href="#/ep/${esc(e.id)}"><div class="meta"><span class="where">${esc(epLabel(e))}${e.role ? ' · ' + esc(e.role) : ''}</span><span class="when">${dots(e)}</span></div><h3>${esc(e.title || 'Untitled')}</h3>${e.said ? `<p class="said">“${esc(e.said)}”<small>You, ${esc(e.saidAt || '')}</small></p>` : ''}</a></li>`).join('')}</ul>` : `<div class="empty">None yet.</div>`}
+  ${later.length ? `<details class="later"><summary><span>Use later maybe</span><span class="muted small">${later.length} of Claude’s ideas</span></summary><ul class="list">${later.map(conceptCard).join('')}</ul></details>` : ''}`;
+}
+const conceptCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div class="meta">${isMine(c) ? '<span class="pill me">Your idea</span>' : '<span class="pill cl">Claude’s idea</span>'}</div><h3>${esc(c.title || 'Untitled')}</h3>${c.hook ? `<p class="muted small" style="margin:0">${esc(c.hook)}</p>` : ''}<div class="act"><button class="btn red" data-act="promote">Add to the run</button></div></li>`;
+
+function newEpisode(fields = {}) { const n = Math.max(0, ...S.episodes.map(e => +e.n || 0)) + 1; const e = { id: uid(), n, title: '', stage: 'idea', ...fields }; S.episodes.push(e); return e; }
+function promote(id) {
+  const c = S.concepts.find(x => x.id === id); if (!c) return;
+  S.concepts = S.concepts.filter(x => x.id !== id);
+  const { id: _i, raw, text, at, question, source, ...rest } = c;
+  const e = newEpisode(raw ? { title: (text || '').split('\n')[0].slice(0, 70), build: text || '', by: c.by || 'jeremy', said: text || '', saidAt: fmtD(at) } : { ...rest, faith: question || '', prod: source ? 'From: ' + source : '' });
+  if (isMine(e)) e.slot = e.n;
+  commit(); toast(epLabel(e) + ' added to the run');
+  location.hash = '#/ep/' + e.id;
+}
+
+/* ---------------- views: episodes ---------------- */
+function vEpisodes() {
+  setTop('Episodes', null);
+  const eps = sortedEps();
+  return `<h1 class="ptitle">The <span class="r">run</span></h1><p class="psub">In show order. Hold the handle and drag to reorder. Tap one for its storyboard.</p>
+  ${eps.length ? `<ol class="run" id="run">${eps.map(e => `<li class="rrow${e.n === 0 ? ' pin' : ''}" data-rid="${esc(e.id)}"><span class="num">${esc(epNum(e))}</span>
+    <a class="main" style="text-decoration:none" href="#/ep/${esc(e.id)}"><span class="rl">${esc(epLabel(e))}${e.role ? ' · ' + esc(e.role) : ''}</span><span class="rt">${esc(e.title || 'Untitled')}</span><span class="rm"><span class="sg s${stageIx(e)}">${esc(STAGES[stageIx(e)][1])}</span>${dots(e)}</span></a>
+    <span class="grip" aria-label="Drag to reorder">${e.n === 0 ? '' : ICON.grip}</span></li>`).join('')}</ol>` : `<div class="empty">No episodes yet.</div>`}
+  <button class="btn line wide" style="margin-top:14px" data-act="newep">${ICON.plus} New episode</button>`;
+}
+AFTER.episodes = () => {
+  const list = $('#run'); if (!list) return;
+  let drag = null;
+  const start = (target, y) => {
+    const g = target.closest && target.closest('.grip'); if (!g) return false; const row = g.closest('.rrow'); if (!row || row.classList.contains('pin')) return false;
+    drag = { row, y0: y, off: 0 }; row.classList.add('lift'); navigator.vibrate?.(8); return true;
+  };
+  const move = y => {
+    const { row } = drag; let dy = y - drag.y0 + drag.off;
+    const prev = row.previousElementSibling, next = row.nextElementSibling;
+    if (next && dy > next.offsetHeight / 2 + 4) { next.after(row); drag.off -= next.offsetHeight + 8; }
+    else if (prev && !prev.classList.contains('pin') && dy < -(prev.offsetHeight / 2 + 4)) { prev.before(row); drag.off += prev.offsetHeight + 8; }
+    dy = y - drag.y0 + drag.off;
+    row.style.transform = `translateY(${dy}px) scale(1.02)`;
+    if (y < 110) scrollBy(0, -8); else if (y > innerHeight - 120) scrollBy(0, 8);
+  };
+  const end = () => {
+    if (!drag) return; const { row } = drag; drag = null; row.classList.remove('lift'); row.style.transform = '';
+    const eps = $$('.rrow', list).map(r => ep(r.dataset.rid)).filter(e => e && e.n !== 0);
+    const prev = eps.map(e => [e, e.n, e.slot]);
+    eps.forEach((e, i) => { e.n = i + 1; if (e.slot != null || isMine(e)) e.slot = i + 1; });
+    if (prev.some(([e, n]) => e.n !== n)) { commit(); toast('New order saved', () => prev.forEach(([e, n, s]) => { e.n = n; if (s == null) delete e.slot; else e.slot = s; })); }
+  };
+  list.addEventListener('touchstart', ev => { if (start(ev.target, ev.touches[0].clientY)) ev.preventDefault(); }, { passive: false });
+  list.addEventListener('touchmove', ev => { if (!drag) return; ev.preventDefault(); move(ev.touches[0].clientY); }, { passive: false });
+  list.addEventListener('touchend', end); list.addEventListener('touchcancel', end);
+  list.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') return; if (start(ev.target, ev.clientY)) { ev.preventDefault(); list.setPointerCapture(ev.pointerId); } });
+  list.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' && drag) move(ev.clientY); });
+  list.addEventListener('pointerup', ev => { if (ev.pointerType === 'mouse') end(); });
+};
+
+/* ---------------- views: storyboard ---------------- */
+function vStory(r) {
+  const e = ep(r[1]);
+  if (!e) { setTop('Episode', ['Episodes', '#/episodes']); return `<div class="empty" style="margin-top:20px">That episode isn’t here. It may have been removed on the Mac.</div>`; }
+  setTop(e.title || epLabel(e), ['Episodes', '#/episodes']);
+  const eps = sortedEps(), i = eps.indexOf(e), prev = eps[i - 1], nx = eps[i + 1], ix = stageIx(e);
+  const notes = S.canvas.notes.filter(n => n.ref === e.id);
+  return `<p class="sbl">${esc(epLabel(e))}${e.role ? ' · ' + esc(e.role) : ''} ${isMine(e) ? '<span class="pill me">Your idea</span>' : e.by === 'claude' ? '<span class="pill cl">Claude’s idea</span>' : ''}</p>
+  <textarea class="sbtitle" rows="1" data-field="title" data-eid="${esc(e.id)}" placeholder="Working title" aria-label="Title">${esc(e.title || '')}</textarea>
+  <div class="pills" role="group" aria-label="Stage">${STAGES.map(([k, l], j) => `<button data-act="stage" data-stage="${k}" class="${j === 4 ? 'pub' : ''}" aria-pressed="${j === ix}">${l}</button>`).join('')}</div>
+  ${e.said ? `<blockquote class="sbq">“${esc(e.said)}”<small>You, ${esc(e.saidAt || '')}</small></blockquote>` : ''}
+  <button class="card tap yours" style="margin-top:14px" data-act="editfield" data-k="yours"><span class="lbl">Your part</span><span class="${filled(e, 'yours') ? '' : 'muted'}" style="white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(e.yours || 'The stories and honest answers only you have. Fill these in before you record.')}</span></button>
+  <div class="h2"><h2>The storyboard</h2><span class="muted small">${beatsDone(e)} of ${BEATS.length} beats</span></div>
+  <ol class="frames">${BEATS.map((b, j) => `<li><button class="fr${b.hot ? ' hot' : ''}${filled(e, b.k) ? ' on' : ''}" data-act="beat" data-j="${j}"><span class="n">${j + 1}</span><span class="ft"><b>${esc(b.t)}</b><em>${esc(b.m)}</em></span>
+    <p class="fp${filled(e, b.k) ? '' : ' ph'}">${esc(filled(e, b.k) ? e[b.k] : (b.k === 'close' && nx ? `Where to find the show. Tease next time: ${nx.title || epLabel(nx)}.` : b.p))}</p>${b.k2 && filled(e, b.k2) ? `<p class="os"><b>On screen:</b> ${esc(e[b.k2])}</p>` : ''}</button></li>`).join('')}</ol>
+  <div class="h2"><h2>From your canvas</h2><a href="#/canvas">Canvas</a></div>
+  ${notes.length ? `<div class="list">${notes.map(n => `<div class="cvn${n.by === 'claude' ? ' cl' : ''}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}</small>${esc(n.text)}</div>`).join('')}</div>` : `<p class="muted small" style="margin:0 0 10px">No thoughts linked to this episode yet.</p>`}
+  <button class="btn line wide" style="margin-top:10px" data-act="thought">${ICON.plus} Add a thought</button>
+  <div class="h2"><h2>All details</h2></div>
+  <ul class="menu">${DETAILS.map(([k, l, p]) => `<li><button data-act="editfield" data-k="${k}"><span class="tx">${esc(l)}<small>${esc(filled(e, k) ? String(e[k]).slice(0, 90) : p)}</small></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></li>`).join('')}</ul>
+  <div class="sbnav">${prev ? `<a class="btn line" style="text-decoration:none" href="#/ep/${esc(prev.id)}">${ICON.left} ${esc(epLabel(prev))}</a>` : '<span></span>'}${nx ? `<a class="btn line" style="text-decoration:none" href="#/ep/${esc(nx.id)}">${esc(epLabel(nx))} ${ICON.right}</a>` : ''}</div>`;
+}
+AFTER.ep = () => { const t = $('.sbtitle'); if (t) grow(t); };
+function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+/* ---------------- full-screen editor ---------------- */
+let edState = null;
+function openEditor(spec) {
+  const sh = $('#sheet');
+  const same = !sh.hidden;
+  sh.className = 'sheet' + (same ? ' fade' : '') + (spec.hot ? ' hotbeat' : '');
+  sh.innerHTML = `<div class="eh"><div class="et"><small>${esc(spec.small || '')}</small><b>${esc(spec.title)}</b></div>${spec.extra || ''}<button class="done" data-ed="done">Done</button></div>
+  <div class="eb">${spec.help ? `<p class="help">${esc(spec.help)}</p>` : ''}<textarea class="big" id="edmain" placeholder="${esc(spec.placeholder || '')}" aria-label="${esc(spec.title)}">${esc(spec.value || '')}</textarea>
+  ${spec.sub ? `<div class="sub"><span class="lbl">${esc(spec.sub.label)}</span><textarea id="edsub" rows="3" placeholder="${esc(spec.sub.placeholder || '')}">${esc(spec.sub.value || '')}</textarea></div>` : ''}</div>
+  <div class="ef">${spec.prev ? `<button class="btn line" data-ed="prev">${ICON.left}</button>` : ''}<span class="wc" id="edwc"></span>${spec.next ? `<button class="btn line" data-ed="next">${ICON.right}</button>` : ''}</div>`;
+  sh.hidden = false; document.body.style.overflow = 'hidden';
+  edState = spec;
+  const main = $('#edmain'), wc = () => { const w = words(main.value); $('#edwc').textContent = w ? `${w} word${w === 1 ? '' : 's'} · ${spoken(main.value)}` : (spec.count || ''); };
+  wc();
+  main.addEventListener('input', () => { spec.onInput(main.value); wc(); });
+  if (spec.sub) $('#edsub').addEventListener('input', ev => spec.sub.onInput(ev.target.value));
+  if (spec.focus !== false) { main.focus(); try { main.setSelectionRange(main.value.length, main.value.length); } catch (_) { } }
+}
+function closeEditor() {
+  const sh = $('#sheet'); if (sh.hidden) return;
+  if (edState && edState.onDone) edState.onDone();
+  edState = null; sh.hidden = true; sh.innerHTML = ''; document.body.style.overflow = ''; document.body.classList.remove('typing');
+  pendingRender = false; render();
+}
+$('#sheet').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-ed]'); if (!b || !edState) return;
+  const a = b.dataset.ed;
+  if (a === 'done') closeEditor();
+  else if (a === 'prev' && edState.prev) edState.prev();
+  else if (a === 'next' && edState.next) edState.next();
+  else if (edState.on && edState.on[a]) edState.on[a](b);
+});
+addEventListener('popstate', () => { if (!$('#sheet').hidden) closeEditor(); });
+
+function setField(id, k, v) { const e = ep(id); if (!e) return; if (v.trim()) e[k] = v; else delete e[k]; commit(true); }
+function editBeat(id, j) {
+  const e = ep(id); if (!e) return; const b = BEATS[j];
+  const eps = sortedEps(), nx = eps[eps.indexOf(e) + 1];
+  openEditor({
+    small: `${epLabel(e)} · Beat ${j + 1} of ${BEATS.length} · ${b.m}`, title: b.t, hot: b.hot, value: e[b.k] || '',
+    placeholder: b.k === 'close' && nx ? `Where to find the show. Tease next time: ${nx.title || epLabel(nx)}.` : b.p,
+    onInput: v => setField(id, b.k, v),
+    sub: b.k2 ? { label: 'On screen', value: e[b.k2] || '', placeholder: b.p2, onInput: v => setField(id, b.k2, v) } : null,
+    prev: j > 0 ? () => editBeat(id, j - 1) : null, next: j < BEATS.length - 1 ? () => editBeat(id, j + 1) : null,
+  });
+}
+function editEpField(id, k) {
+  const e = ep(id); if (!e) return;
+  const d = DETAILS.find(x => x[0] === k);
+  const title = k === 'yours' ? 'Your part' : d ? d[1] : k;
+  openEditor({ small: epLabel(e) + ' · ' + (e.title || ''), title, value: e[k] || '', placeholder: k === 'yours' ? '[Your story, in your words.]' : d ? d[2] : '', help: k === 'yours' ? 'The stories and honest answers only you have. Fill these in before you record.' : '', onInput: v => setField(id, k, v) });
+}
+function editRaw(id) {
+  const c = S.concepts.find(x => x.id === id); if (!c) return;
+  openEditor({ small: 'Your idea · ' + fmtD(c.at), title: 'My idea', value: c.text || '', onInput: v => { const x = S.concepts.find(y => y.id === id); if (x) { x.text = v; commit(true); } } });
+}
+function editShort(id) {
+  const x = S.shorts.find(y => y.id === id); if (!x) return;
+  openEditor({ small: 'Promo video script', title: x.by === 'claude' ? 'Claude’s draft' : 'Your script', value: x.text || '', onInput: v => { const y = S.shorts.find(z => z.id === id); if (y) { y.text = v; commit(true); } } });
+}
+
+/* ---------------- capture ---------------- */
+const KINDS = [['idea', 'Episode idea', 'Goes on My ideas, in your exact words.'], ['promo', 'Promo script', 'A short marketing video script. Goes on Promo videos.'], ['thought', 'Thought', 'A loose thought. Goes on your canvas.'], ['todo', 'To-do', 'Goes on your to-do list.']];
+let capKind = 'idea', capRef = '';
+function openCapture(kind, ref) {
+  if (kind) capKind = kind; capRef = ref || '';
+  const k = KINDS.find(x => x[0] === capKind);
+  const opts = sortedEps().map(e => `<option value="${esc(e.id)}" ${capRef === e.id ? 'selected' : ''}>${esc(epLabel(e) + ': ' + (e.title || 'Untitled'))}</option>`).join('');
+  let text = '';
+  openEditor({
+    small: 'Catch it before it’s gone', title: 'New ' + k[1].toLowerCase(), value: '', placeholder: capKind === 'promo' ? '“Are you a normal person but intrigued by AI?”…' : capKind === 'todo' ? 'The next thing to do' : 'Say it how you’d say it. Tap the mic on the keyboard to talk.',
+    extra: `<button class="btn red" data-ed="save" style="min-height:38px">Save</button>`,
+    help: '', onInput: v => { text = v; },
+    count: k[2],
+    on: { save: () => saveCapture(text) },
+  });
+  const eb = $('#sheet .eb');
+  eb.insertAdjacentHTML('afterbegin', `<div class="capk" role="group" aria-label="What is it">${KINDS.map(([v, l]) => `<button data-ed="kind" data-kind="${v}" aria-pressed="${v === capKind}">${l}</button>`).join('')}</div>
+    ${capKind === 'thought' ? `<select id="capref" aria-label="Link to an episode"><option value="">Not linked to an episode</option>${opts}</select>` : ''}`);
+  $('#sheet .done').textContent = 'Cancel';
+  edState.on.kind = b => { const t = $('#edmain').value; openCapture(b.dataset.kind, $('#capref')?.value || capRef); $('#edmain').value = t; text = t; $('#edmain').dispatchEvent(new Event('input')); };
+  $('#capref')?.addEventListener('change', ev => { capRef = ev.target.value; });
+}
+function saveCapture(text) {
+  const v = String(text || '').trim(); if (!v) { $('#edmain')?.focus(); return; }
+  const now = Date.now(); let msg = '', go = null;
+  if (capKind === 'idea') { S.concepts.unshift({ id: uid(), raw: true, by: 'jeremy', text: v, at: now }); msg = 'Saved to My ideas'; }
+  else if (capKind === 'promo') { S.shorts.unshift({ id: 'sh-' + uid(), by: 'jeremy', text: v, at: now, status: 'idea' }); msg = 'Saved to Promo videos'; }
+  else if (capKind === 'todo') { S.todos.unshift({ id: 't-' + uid(), text: v, done: false }); msg = 'Added to your to-dos'; }
+  else { const ref = $('#capref')?.value || capRef; S.canvas.notes.push({ id: 'n-' + uid(), by: 'jeremy', text: v, at: now, ...newNoteXY(), ...(ref ? { ref } : {}) }); msg = ref ? 'Saved to your canvas, linked to ' + epLabel(ep(ref) || { n: 1 }) : 'Saved to your canvas'; }
+  edState = null; closeEditor(); commit(); toast(msg);
+  if (go) location.hash = go;
+}
+function newNoteXY() {
+  const ns = S.canvas.notes; if (!ns.length) return { x: 60, y: 60 };
+  const maxY = Math.max(...ns.map(n => +n.y || 0)); const row = ns.filter(n => (+n.y || 0) === maxY + 0).length;
+  return { x: 40, y: maxY + 180 + row * 0 };
+}
+
+/* ---------------- views: promo ---------------- */
+function vPromo() {
+  setTop('Promo videos', ['More', '#/more']);
+  const l = [...S.shorts].sort((a, b) => (b.at || 0) - (a.at || 0));
+  return `<h1 class="ptitle">Promo <span class="r">videos</span></h1><p class="psub">Short marketing video scripts. Write them here, film them with the prompter.</p>
+  <button class="catch" data-act="capture" data-kind="promo"><b>${ICON.plus}</b>Write a new script…</button>
+  <ul class="list" style="margin-top:14px">${l.map(x => `<li class="card sh" data-shid="${esc(x.id)}"><div class="shh"><span>${isMine(x) ? 'Your words' : 'Claude’s draft'} · ${esc(fmtD(x.at))}</span><span class="seg" role="group" aria-label="Status">${SHST.map(([k, lab], i) => `<button data-act="shst" data-st="${k}" class="${i === 2 ? 'pub' : ''}" aria-pressed="${(x.status || 'idea') === k}">${lab}</button>`).join('')}</span></div>
+    <p class="tx tap" data-act="editshort">${esc(x.text)}</p>${x.note ? `<p class="note"><b>Claude’s note</b>${esc(x.note)}</p>` : ''}
+    <div class="act"><span class="muted small">${words(x.text)} words · ${spoken(x.text)}</span><span class="sp"></span><button class="ib" data-act="delshort" aria-label="Delete">${ICON.trash}</button><button class="ib" data-act="copyshort" aria-label="Copy">${ICON.copy}</button><button class="btn ink" data-act="prompter">${ICON.film} Prompter</button></div></li>`).join('') || `<li class="empty">No scripts yet.</li>`}</ul>`;
+}
+
+/* teleprompter */
+function prompter(text) {
+  const el = document.createElement('div'); el.className = 'tp';
+  let speed = lget('hq.tpspeed', 60), size = lget('hq.tpsize', 40), y = 0, run = false, last = 0, raf = 0, lock = null;
+  el.innerHTML = `<div class="tptop"><span>Tap the words to start or pause</span><button data-tp="close">Done</button></div><div class="tpbody"><div class="tpt"></div><div class="tpline"></div></div>
+  <div class="tpbar"><button class="btn" data-tp="back" aria-label="Back to the start">↺</button><button class="btn" data-tp="smaller" aria-label="Smaller text">A−</button><button class="btn" data-tp="bigger" aria-label="Bigger text">A+</button><input type="range" min="15" max="160" value="${speed}" aria-label="Speed"><button class="btn red" data-tp="play">${ICON.play}</button></div>`;
+  document.body.appendChild(el);
+  const t = $('.tpt', el), pb = $('[data-tp=play]', el);
+  t.textContent = text; t.style.fontSize = size + 'px';
+  const frame = ts => { if (!run) return; if (last) y += speed * (ts - last) / 1000; last = ts; const max = t.offsetHeight - innerHeight * .45; if (y >= max) { y = max; setRun(false); } t.style.transform = `translateY(${-y}px)`; raf = requestAnimationFrame(frame); };
+  const setRun = v => { run = v; last = 0; pb.innerHTML = v ? ICON.pause : ICON.play; if (v) { raf = requestAnimationFrame(frame); navigator.wakeLock?.request('screen').then(l => { lock = l; }).catch(() => { }); } else { cancelAnimationFrame(raf); lock?.release?.().catch(() => { }); lock = null; } };
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-tp]');
+    if (!b) { if (ev.target.closest('.tpbody')) setRun(!run); return; }
+    const a = b.dataset.tp;
+    if (a === 'close') { setRun(false); el.remove(); }
+    if (a === 'play') setRun(!run);
+    if (a === 'back') { y = 0; t.style.transform = ''; }
+    if (a === 'bigger' || a === 'smaller') { size = Math.max(24, Math.min(72, size + (a === 'bigger' ? 4 : -4))); t.style.fontSize = size + 'px'; lset('hq.tpsize', size); }
+  });
+  $('input', el).addEventListener('input', ev => { speed = +ev.target.value; lset('hq.tpspeed', speed); });
+}
+
+/* ---------------- views: to-dos ---------------- */
+function vTodos() {
+  setTop('To-dos', ['More', '#/more']);
+  const l = [...S.todos].sort((a, b) => a.done - b.done);
+  return `<h1 class="ptitle">To-<span class="r">dos</span></h1><p class="psub">The same list as on your Mac.</p>
+  <ul class="list">${l.map(todoLi).join('') || `<li class="empty">Nothing on the list.</li>`}</ul>
+  <form class="addrow" id="addtodo"><input placeholder="Add the next thing" aria-label="New to-do" enterkeyhint="done"><button class="btn red">Add</button></form>`;
+}
+AFTER.todos = () => { $$('.todo .tx').forEach(grow); $('#addtodo').addEventListener('submit', ev => { ev.preventDefault(); const i = $('input', ev.target), v = i.value.trim(); if (!v) return; S.todos.push({ id: 't-' + uid(), text: v, done: false }); i.value = ''; commit(); $('#addtodo input')?.focus(); }); };
+AFTER.today = () => $$('.todo .tx').forEach(grow);
+
+/* ---------------- views: canvas ---------------- */
+function vCanvas() {
+  setTop('Canvas', ['More', '#/more']);
+  const c = S.canvas, used = new Set();
+  const cvIn = (n, g) => { const cx = (+n.x || 0) + 120, cy = (+n.y || 0) + 40; return cx >= g.x && cx <= g.x + g.w && cy >= g.y && cy <= g.y + g.h; };
+  const blocks = c.groups.map(g => { const ns = c.notes.filter(n => !used.has(n.id) && cvIn(n, g)); ns.forEach(n => used.add(n.id)); return [g.name, ns]; });
+  const rest = c.notes.filter(n => !used.has(n.id)); if (rest.length) blocks.push(['Not grouped yet', rest]);
+  const note = n => { const e = n.ref && ep(n.ref); return `<button class="cvn${n.by === 'claude' ? ' cl' : ''}" data-act="editnote" data-nid="${esc(n.id)}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</small>${esc(n.text)}${e ? `<span class="ref">→ ${esc(epLabel(e))}: ${esc(e.title || '')}</span>` : ''}</button>`; };
+  return `<h1 class="ptitle">Can<span class="r">vas</span></h1><p class="psub">Your loose thoughts, sorted into groups. Arrange them on the Mac; add and edit them here.</p>
+  <button class="catch" data-act="capture" data-kind="thought"><b>${ICON.plus}</b>Add a thought…</button>
+  ${blocks.length ? blocks.map(([t, ns]) => `<div class="cvg"><h3>${esc(t)}</h3>${ns.map(note).join('') || '<p class="muted small">Empty group</p>'}</div>`).join('') : `<div class="empty" style="margin-top:14px">Your canvas is empty.</div>`}`;
+}
+function editNote(id) {
+  const n = S.canvas.notes.find(x => x.id === id); if (!n) return;
+  const opts = sortedEps().map(e => `<option value="${esc(e.id)}" ${n.ref === e.id ? 'selected' : ''}>${esc(epLabel(e) + ': ' + (e.title || 'Untitled'))}</option>`).join('');
+  openEditor({ small: n.by === 'claude' ? 'Claude’s read' : 'Your thought', title: 'Canvas note', value: n.text || '', onInput: v => { const x = S.canvas.notes.find(y => y.id === id); if (x) { x.text = v; commit(true); } },
+    extra: `<button class="ib" data-ed="del" aria-label="Delete note">${ICON.trash}</button>`,
+    on: { del: b => arm(b, () => { const i = S.canvas.notes.findIndex(y => y.id === id); if (i >= 0) { const [it] = S.canvas.notes.splice(i, 1); const links = S.canvas.links.filter(l => l.a === id || l.b === id); S.canvas.links = S.canvas.links.filter(l => l.a !== id && l.b !== id); edState = null; closeEditor(); commit(); toast('Note deleted', () => { S.canvas.notes.splice(i, 0, it); S.canvas.links.push(...links); }); } }) } });
+  $('#sheet .eb').insertAdjacentHTML('beforeend', `<div class="sub"><span class="lbl">Linked episode</span><select id="noteref"><option value="">Not linked</option>${opts}</select></div>`);
+  $('#noteref').addEventListener('change', ev => { const x = S.canvas.notes.find(y => y.id === id); if (!x) return; if (ev.target.value) x.ref = ev.target.value; else delete x.ref; commit(true); });
+}
+
+/* ---------------- views: files ---------------- */
+function vFiles() {
+  setTop('Files', ['More', '#/more']);
+  const f = FILESDOC;
+  if (!f || !Array.isArray(f.files)) return `<h1 class="ptitle">Fi<span class="r">les</span></h1><div class="empty" style="margin-top:14px">Your file list comes from your Mac. Open Show HQ there once with phone sync on, and everything in “Pastor Who Builds Apps” shows up here.</div>`;
+  const groups = new Map();
+  for (const x of f.files) { const top = x.path.includes('/') ? x.path.split('/')[0] : 'Loose files'; if (!groups.has(top)) groups.set(top, []); groups.get(top).push(x); }
+  const size = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+  const ext = p => (p.match(/\.([a-z0-9]+)$/i) || [, ''])[1].slice(0, 4);
+  const g = [...groups.entries()].sort((a, b) => Math.max(...b[1].map(x => x.mtime || 0)) - Math.max(...a[1].map(x => x.mtime || 0)));
+  return `<h1 class="ptitle">Fi<span class="r">les</span></h1><p class="psub">Everything in “Pastor Who Builds Apps” on your Mac, as of ${esc(ago(f.updated))}. Open them on the Mac.</p>
+  ${g.map(([name, xs]) => `<div class="fgrp"><h3>${esc(name)}</h3><ul class="list" style="gap:0"><li class="card" style="padding:0">${xs.sort((a, b) => (b.mtime || 0) - (a.mtime || 0)).map(x => `<div class="file"><span class="fi${/mp4|mov|m4v/i.test(ext(x.path)) ? ' v' : ''}">${esc(ext(x.path) || 'file')}</span><span class="fn"><b>${esc(x.path.split('/').pop())}</b><small>${esc(x.path.split('/').slice(1, -1).join(' / ') || name)} · ${esc(size(x.size || 0))} · ${esc(fmtD(x.mtime))}</small></span></div>`).join('')}</li></ul></div>`).join('')}`;
+}
+
+/* ---------------- views: more + settings ---------------- */
+function vMore() {
+  setTop('More', null);
+  const row = (href, ic, red, t, sub, cnt) => `<li><a href="${href}"><span class="ic${red ? ' r' : ''}">${ic}</span><span class="tx">${t}<small>${sub}</small></span>${cnt != null ? `<span class="cnt">${cnt}</span>` : ''}<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a></li>`;
+  return `<h1 class="ptitle">Mo<span class="r">re</span></h1>
+  <div class="h2"><h2>Make the show</h2></div>
+  <ul class="menu">${row('#/promo', ICON.film, 1, 'Promo videos', 'Short scripts and the prompter', S.shorts.length)}${row('#/canvas', ICON.canvas, 0, 'Canvas', 'Loose thoughts, grouped', S.canvas.notes.length)}${row('#/files', ICON.folder, 0, 'Files', 'What’s on your Mac', FILESDOC?.files?.length ?? null)}</ul>
+  <div class="h2"><h2>Today</h2></div>
+  <ul class="menu">${row('#/todos', ICON.todo, 0, 'To-dos', 'The same list as on your Mac', S.todos.filter(t => !t.done).length)}</ul>
+  <div class="h2"><h2>This phone</h2></div>
+  <ul class="menu">${row('#/settings', ICON.gear, 0, 'Settings and sync', SET ? `Synced with ${esc(SET.owner)}/${esc(SET.repo)}` : 'Not syncing yet', null)}</ul>`;
+}
+function vSettings() {
+  setTop('Settings', ['More', '#/more']);
+  const theme = lget('hq.theme') || 'auto';
+  return `<h1 class="ptitle">Sett<span class="r">ings</span></h1>
+  ${SET ? `<div class="card"><span class="lbl">Sync</span><p style="margin:0 0 4px">Saving to <b>${esc(SET.owner)}/${esc(SET.repo)}</b> on GitHub.</p><p class="muted small" style="margin:0 0 12px">${lastOk ? 'Last synced ' + esc(ago(lastOk)) + '.' : 'Not synced yet.'}${syncErr ? ' Last problem: ' + esc(syncErr.message) : ''}</p><button class="btn red wide" data-act="syncnow">Sync now</button></div>
+  <div class="card" style="margin-top:12px"><span class="lbl">Your Mac</span><p style="margin:0 0 12px">Show HQ on your Mac syncs with the same file. To switch it on there, copy this link, then on the Mac open Show HQ and choose <b>Phone sync</b> at the bottom of the sidebar and paste it.</p><button class="btn ink wide" data-act="copylink">${ICON.copy} Copy link for my Mac</button><p class="muted small" style="margin:10px 0 0">The link holds your access token, so keep it to yourself.</p></div>`
+    : `<div class="card"><span class="lbl">Sync</span><p style="margin:0 0 12px">This phone isn’t syncing. Your ideas stay on this phone until you connect.</p><button class="btn red wide" data-act="setup">Connect to GitHub</button></div>`}
+  <div class="card" style="margin-top:12px"><span class="lbl">Look</span><div class="pills" style="margin:6px 0 0;padding:0">${[['auto', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-act="theme" data-theme="${k}" aria-pressed="${theme === k}">${l}</button>`).join('')}</div></div>
+  ${SET ? `<button class="btn line wide" style="margin-top:22px" data-act="disconnect">Disconnect this phone</button>` : ''}
+  <p class="muted small" style="margin-top:22px;text-align:center">Show HQ · The Pastor Who Builds Apps</p>`;
+}
+
+/* ---------------- setup ---------------- */
+const REPO_LINK = 'https://github.com/new?name=show-hq-data&visibility=private&description=' + encodeURIComponent('Show HQ data: my episodes, ideas and storyboards');
+const TOKEN_LINK = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent('Show HQ') + '&description=' + encodeURIComponent('Lets Show HQ on my iPhone and Mac read and save my show') + '&expires_in=none&contents=write';
+function vSetup() {
+  return `<div class="setup">${!isStandalone() ? a2hs() : ''}<img class="logo" src="icons/icon-512.png" alt=""><h1 class="ptitle">Show <span class="r">HQ</span></h1>
+  <p class="psub" style="font-size:16px">Your show, on your phone. It saves to a private GitHub repo of yours and stays in step with Show HQ on your Mac. Same as Cardeck. About two minutes, once.</p>
+  <ol class="steps">
+    <li><b>Make the private repo</b>Name and privacy are filled in. Just tap <b>Create repository</b> at the bottom.<br><a class="btn line" href="${REPO_LINK}" target="_blank" rel="noopener">Open GitHub</a></li>
+    <li><b>Make an access token</b>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <code>show-hq-data</code>. Everything else is filled in. Tap <b>Generate token</b> and copy it.<br><a class="btn line" href="${TOKEN_LINK}" target="_blank" rel="noopener">Open the token form</a></li>
+    <li><b>Paste it here</b><form class="form" id="setupf" style="margin-top:10px"><label><span>Access token</span><input name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required></label>
+      <details><summary class="muted small">Different account or repo?</summary><div class="form" style="margin-top:8px"><label><span>GitHub account</span><input name="owner" value="${esc(SET?.owner || 'jherrdog')}" autocapitalize="off"></label><label><span>Repo</span><input name="repo" value="${esc(SET?.repo || 'show-hq-data')}" autocapitalize="off"></label></div></details>
+      <p class="msg" id="setupmsg" hidden></p><button class="btn red wide">Connect</button></form></li>
+  </ol>
+  <p class="muted small">Have a link from your Mac or another phone? Just open it and you’re connected.</p>
+  <button class="btn line wide" data-act="localonly">Use it on this phone only for now</button></div>`;
+}
+function afterSetup() {
+  const f = $('#setupf'); if (!f) return;
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault(); const d = new FormData(f), m = $('#setupmsg');
+    const s = { owner: String(d.get('owner') || 'jherrdog').trim().replace(/^@/, ''), repo: String(d.get('repo') || 'show-hq-data').trim(), token: String(d.get('token')).trim() };
+    const btn = $('button.red', f); btn.disabled = true; btn.textContent = 'Checking…'; m.hidden = true;
+    const say = (t, ok) => { m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); m.hidden = false; btn.disabled = false; btn.textContent = 'Connect'; };
+    await connect(s, say);
+  });
+}
+async function connect(s, say) {
+  try {
+    const g = new GitHub(s); const r = await g.repo();
+    if (r.permissions && r.permissions.push === false) return say('That token can read the repo but not save to it. Give it “Contents: Read and write”.');
+    SET = s; saveSettings(s); gh = g; lset('hq.local', null);
+    say && say('Connected. Bringing your show over…', true);
+    location.hash = '#/today'; render(); await sync(); render();
+    toast(S.episodes.length ? 'Connected. Your show is here.' : 'Connected. Open Show HQ on your Mac to send your show over.');
+  } catch (e) {
+    if (!say) { toast('Couldn’t connect: ' + e.message); return; }
+    if (e.status === 401) return say('GitHub didn’t accept that token. Copy it again and paste the whole thing.');
+    if (e.status === 404 || e.status === 403) return say(`Can’t see ${s.owner}/${s.repo}. Check the repo exists and that the token was given access to it.`);
+    say(e.message || 'Something went wrong. Try again.');
+  }
+}
+function handleConnect(code) {
+  history.replaceState(null, '', location.pathname + '#/today');
+  try { const s = JSON.parse(b64urlD(code)); if (s.owner && s.repo && s.token) { connect({ owner: s.owner, repo: s.repo, token: s.token }); return; } } catch (_) { }
+  toast('That link didn’t work. Copy it again.'); render();
+}
+const macLink = () => `${location.origin}${location.pathname}#/connect=${b64urlE(JSON.stringify({ owner: SET.owner, repo: SET.repo, token: SET.token }))}`;
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', ev => {
+  const go = ev.target.closest('[data-go]'); if (go) { location.hash = go.dataset.go; return; }
+  const a = ev.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, eid = route()[0] === 'ep' ? route()[1] : null;
+  const cid = a.closest('[data-cid]')?.dataset.cid, shid = a.closest('[data-shid]')?.dataset.shid, tid = a.closest('[data-tid]')?.dataset.tid;
+  switch (act) {
+    case 'capture': openCapture(a.dataset.kind || 'idea', eid); break;
+    case 'thought': openCapture('thought', eid); break;
+    case 'sync': case 'syncnow': if (SET) { sync().then(() => { if (route()[0] === 'settings') render(); }); toast('Syncing…'); } else location.hash = '#/settings'; break;
+    case 'beat': editBeat(eid, +a.dataset.j); break;
+    case 'editfield': editEpField(eid, a.dataset.k); break;
+    case 'stage': { const e = ep(eid); if (e) { e.stage = a.dataset.stage; commit(); } break; }
+    case 'editraw': editRaw(cid); break;
+    case 'delconcept': arm(a, () => removeFrom(S.concepts, cid, 'Idea')); break;
+    case 'promote': promote(cid); break;
+    case 'newep': { const e = newEpisode({ by: 'jeremy' }); e.slot = e.n; commit(); location.hash = '#/ep/' + e.id; setTimeout(() => $('.sbtitle')?.focus(), 50); break; }
+    case 'tick': { const t = S.todos.find(x => x.id === tid); if (t) { t.done = !t.done; commit(); if (t.done) toast('Nice. Done.', () => { t.done = false; }); } break; }
+    case 'deltodo': arm(a, () => removeFrom(S.todos, tid, 'To-do'), 'Delete'); break;
+    case 'editshort': editShort(shid); break;
+    case 'shst': { const x = S.shorts.find(y => y.id === shid); if (x) { x.status = a.dataset.st; commit(); } break; }
+    case 'delshort': arm(a, () => removeFrom(S.shorts, shid, 'Script'), 'Delete'); break;
+    case 'copyshort': { const x = S.shorts.find(y => y.id === shid); if (x) navigator.clipboard?.writeText(x.text).then(() => toast('Copied'), () => toast('Couldn’t copy')); break; }
+    case 'prompter': { const x = S.shorts.find(y => y.id === shid); if (x) prompter(x.text); break; }
+    case 'editnote': editNote(a.dataset.nid); break;
+    case 'theme': { const t = a.dataset.theme; lset('hq.theme', t); if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; render(); break; }
+    case 'copylink': navigator.clipboard?.writeText(macLink()).then(() => toast('Copied. Paste it into Phone sync on your Mac.'), () => toast('Couldn’t copy')); break;
+    case 'setup': lset('hq.local', null); SET = null; location.hash = '#/today'; render(); break;
+    case 'localonly': lset('hq.local', true); render(); break;
+    case 'disconnect': arm(a, () => { saveSettings(null); SET = null; gh = null; lset(K.base, null); lset(K.sha, null); setSync(''); toast('This phone is disconnected. Your show is still safe on GitHub and your Mac.'); render(); }, 'Tap again to disconnect'); break;
+  }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.matches('[data-todo]')) { const x = S.todos.find(y => y.id === t.dataset.todo); if (x) { x.text = t.value; commit(true); } grow(t); }
+  if (t.matches('.sbtitle')) { setField(t.dataset.eid, 'title', t.value); grow(t); $('#ttl').textContent = t.value; }
+});
+document.addEventListener('keydown', ev => { if (ev.target.matches('.sbtitle,[data-todo]') && ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
+
+/* keep the editor above the iPhone keyboard */
+if (window.visualViewport) { const fit = () => { const sh = $('#sheet'); sh.style.height = visualViewport.height + 'px'; sh.style.top = visualViewport.offsetTop + 'px'; }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit(); }
+
+/* ---------------- start ---------------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+setSync(SET ? (lastOk ? 'ok' : 'pending') : '');
+render();
+if (SET) sync();
+})();
