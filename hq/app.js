@@ -597,7 +597,7 @@ function vSetup() {
   <ol class="steps">
     <li><b>Make the private repo</b>Name and privacy are filled in. Just tap <b>Create repository</b> at the bottom.<br><a class="btn line" href="${REPO_LINK}" target="_blank" rel="noopener">Open GitHub</a></li>
     <li><b>Make an access token</b>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <code>show-hq-data</code>. Everything else is filled in. Tap <b>Generate token</b> and copy it.<br><a class="btn line" href="${TOKEN_LINK}" target="_blank" rel="noopener">Open the token form</a></li>
-    <li><b>Paste it here</b><form class="form" id="setupf" style="margin-top:10px"><label><span>Access token</span><input name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required></label>
+    <li><b>Paste it here</b><form class="form" id="setupf" style="margin-top:10px"><label><span>Access token</span><input name="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required></label>
       <details><summary class="muted small">Different account or repo?</summary><div class="form" style="margin-top:8px"><label><span>GitHub account</span><input name="owner" value="${esc(SET?.owner || 'jherrdog')}" autocapitalize="off"></label><label><span>Repo</span><input name="repo" value="${esc(SET?.repo || 'show-hq-data')}" autocapitalize="off"></label></div></details>
       <p class="msg" id="setupmsg" hidden></p><button class="btn red wide">Connect</button></form></li>
   </ol></details>
@@ -617,6 +617,8 @@ function afterSetup() {
   f.addEventListener('submit', async ev => {
     ev.preventDefault(); const d = new FormData(f), m = $('#setupmsg');
     const s = { owner: String(d.get('owner') || 'jherrdog').trim().replace(/^@/, ''), repo: String(d.get('repo') || 'show-hq-data').trim(), token: String(d.get('token')).trim() };
+    const tv = String(d.get('token') || '');
+    if (tv.includes('connect=')) { try { const j = JSON.parse(b64urlD(tv.split('connect=')[1].trim())); if (j.owner && j.repo && j.token) Object.assign(s, { owner: j.owner, repo: j.repo, token: j.token }); } catch (_) { } }
     const btn = $('button.red', f); btn.disabled = true; btn.textContent = 'Checking…'; m.hidden = true;
     const say = (t, ok) => { m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); m.hidden = false; btn.disabled = false; btn.textContent = 'Connect'; };
     await connect(s, say);
