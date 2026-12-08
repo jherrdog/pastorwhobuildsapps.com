@@ -133,7 +133,7 @@ def nav(current):
         f'<a href="{href}"{cur if href == current else ""}>{label}</a>'
         for href, label in NAV)
     return f"""<div class="wrap">
-<nav class="top" aria-label="Main"><a class="osw logo" href="/">Pastor Builds <b>Apps</b></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
+<nav class="top" aria-label="Main"><a class="osw logo" href="/"><img src="/pba-badge.svg" alt="" width="34" height="34">Pastor Builds <b>Apps</b></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
 </div>
 """
 

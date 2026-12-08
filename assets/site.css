@@ -13,7 +13,8 @@ a{color:inherit}
 
 /* nav */
 nav.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;flex-wrap:wrap}
-nav.top .logo{font-size:15px;letter-spacing:4px;text-decoration:none;color:var(--ink)}
+nav.top .logo{font-size:15px;letter-spacing:4px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:12px}
+nav.top .logo img{display:block;flex:none}
 nav.top .logo b{color:var(--red);font-weight:700}
 nav.top .links{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 nav.top .links a{font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:2px;font-size:14px;text-decoration:none;color:var(--ink)}
