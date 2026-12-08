@@ -223,8 +223,16 @@ SERIES_LD = {
 
 # ---------- home ----------
 def build_home():
-    marquee_items = ["Look at what AI can do", "Look at what AI can do to us", "Faith × AI", "Real builds", "Pitch an app", "Steal this build"]
-    track = "".join(f"<span>{e(t)}</span><b>✦</b>" for t in marquee_items) * 4
+    # Orange bar: the problem (white), then the show's answer (black), on a loop.
+    marquee_items = [
+        ("AI is changing everything", False),
+        ("Most people are hyped or scared", False),
+        ("Nobody shows you the real thing", False),
+        ("So a pastor builds real apps with it", True),
+        ("Look at what AI can do", True),
+        ("Then we ask what it's doing to us", True),
+    ]
+    track = "".join(f'<span class="{"fix" if fix else "gap"}">{e(t)}</span><b>✦</b>' for t, fix in marquee_items) * 4
     upcoming = [ep for ep in EPISODES][:3]
     ld = {"@context": "https://schema.org", "@graph": [
         SERIES_LD,

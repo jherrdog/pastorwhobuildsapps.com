@@ -72,10 +72,11 @@ h3.osw{font-size:24px;letter-spacing:2px;margin:0 0 10px}
 .half .ref{font-size:14px;opacity:.8;margin:0}
 
 /* marquee + dark band */
-.marquee{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(-1.5deg);margin:0 -20px;position:relative;z-index:2}
-.marquee .track{display:inline-block;padding:16px 0;font-family:Anton,sans-serif;font-size:34px;letter-spacing:2px;text-transform:uppercase;animation:mq 28s linear infinite}
+.marquee{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);position:relative;z-index:2}
+.marquee .track{display:inline-block;padding:16px 0;font-family:Anton,sans-serif;font-size:34px;letter-spacing:2px;text-transform:uppercase;animation:mq 80s linear infinite}
 .marquee .track span{margin:0 28px}
-.marquee .track b{color:var(--ink);font-weight:400}
+.marquee .track b{color:#fff;font-weight:400;opacity:.7}
+.marquee .track .fix{color:var(--ink)}
 @keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .dark{background:var(--ink);color:var(--cream);margin-top:-14px;padding:110px 0 100px;border-top:none}
 .dark h2{color:var(--cream)}
