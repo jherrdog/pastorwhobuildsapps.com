@@ -291,3 +291,18 @@ details.later[open] summary{margin-bottom:10px}
 body.typing .toast{bottom:calc(var(--safe-b) + 14px)}
 .armed{color:#fff!important;background:#d33!important}
 @media (min-width:700px){.frames{grid-template-columns:1fr 1fr}.fr.wide{grid-column:1/-1}}
+
+/* Claude ideas */
+.cilink{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;text-decoration:none;color:inherit}
+.cilink span{display:flex;flex-direction:column;gap:3px}
+.cilink small{color:var(--mute);font-size:14px;line-height:1.35}
+.cilink svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.card.ci{display:flex;flex-direction:column;gap:10px}
+.card.ci h3{margin:0}
+.card.ci .lbl{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:3px}
+.cihalf{margin:0;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.4}
+.ciflow{margin:0;padding-left:22px;display:grid;gap:8px}
+.ciflow li b{display:block;font-size:15px}
+.ciflow li span{color:var(--mute);font-size:14px;line-height:1.4}
+.card.ci .act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card.ci .act .btn.red{margin-left:auto}

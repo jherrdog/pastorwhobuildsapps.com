@@ -228,7 +228,7 @@ function removeFrom(arr, id, label) { const i = arr.findIndex(x => x.id === id);
 
 /* ---------------- routing ---------------- */
 const route = () => (location.hash || '#/today').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABOF = { today: 'today', ideas: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'more', files: 'more', settings: 'more' };
+const TABOF = { today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'more', files: 'more', settings: 'more' };
 let pendingRender = false;
 function typing() { const a = document.activeElement; return a && a.matches('input,textarea,select') && (a.closest('#view') || a.closest('#sheet')); }
 function softRender() { if (typing() || !$('#sheet').hidden) { pendingRender = true; return; } render(); }
@@ -242,7 +242,7 @@ function render() {
   $('#tabs').hidden = false;
   const tab = TABOF[r[0]] || 'today';
   $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false'));
-  const views = { today: vToday, ideas: vIdeas, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings };
+  const views = { today: vToday, ideas: vIdeas, claude: vClaude, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings };
   const fn = views[r[0]] || vToday;
   v.innerHTML = fn(r);
   (AFTER[r[0]] || (() => { }))(r);
@@ -300,16 +300,52 @@ function vIdeas() {
   ${raw.length + mineConcepts.length ? `<ul class="list">${raw.map(rawCard).join('')}${mineConcepts.map(conceptCard).join('')}</ul>` : `<div class="empty">Nothing waiting. Tap the orange + any time something happens.</div>`}
   <div class="h2"><h2>In the run</h2><a href="#/episodes">Episodes</a></div>
   ${inRun.length ? `<ul class="list">${inRun.map(e => `<li><a class="card idea tap" style="text-decoration:none" href="#/ep/${esc(e.id)}"><div class="meta"><span class="where">${esc(epLabel(e))}${e.role ? ' · ' + esc(e.role) : ''}</span><span class="when">${dots(e)}</span></div><h3>${esc(e.title || 'Untitled')}</h3>${e.said ? `<p class="said">“${esc(e.said)}”<small>You, ${esc(e.saidAt || '')}</small></p>` : ''}</a></li>`).join('')}</ul>` : `<div class="empty">None yet.</div>`}
-  ${later.length ? `<details class="later"><summary><span>Use later maybe</span><span class="muted small">${later.length} of Claude’s ideas</span></summary><ul class="list">${later.map(conceptCard).join('')}</ul></details>` : ''}`;
+  ${later.length ? `<a class="card tap cilink" href="#/claude"><span><b>Claude ideas</b><small>${later.length} episode${later.length === 1 ? '' : 's'} Claude pitched from your real work. Kept apart from yours.</small></span>${ICON.right}</a>` : ''}`;
 }
-const conceptCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div class="meta">${isMine(c) ? '<span class="pill me">Your idea</span>' : '<span class="pill cl">Claude’s idea</span>'}</div><h3>${esc(c.title || 'Untitled')}</h3>${c.hook ? `<p class="muted small" style="margin:0">${esc(c.hook)}</p>` : ''}<div class="act"><button class="btn red" data-act="promote">Add to the run</button></div></li>`;
+const conceptCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div class="meta">${isMine(c) ? '<span class="pill me">Your idea</span>' : '<span class="pill cl">Claude’s idea</span>'}${c.from === 'claude' ? '<span class="when">From Claude ideas</span>' : ''}</div><h3>${esc(c.title || 'Untitled')}</h3>${c.blurb || c.hook ? `<p class="muted small" style="margin:0">${esc(c.blurb || c.hook)}</p>` : ''}<div class="act"><button class="btn red" data-act="promote">Add to the run</button></div></li>`;
+
+/* ---------------- views: claude ideas ---------------- */
+let ciOpen = null;
+const ciCard = c => {
+  const flow = Array.isArray(c.flow) ? c.flow : [], open = ciOpen === c.id;
+  const lab = t => { t = String(t || ''); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+  return `<li class="card ci" data-cid="${esc(c.id)}"><div class="meta"><span class="pill cl">Claude’s idea</span>${flow.length ? `<span class="when">${flow.length} beats</span>` : ''}</div>
+  <h3 class="tap" data-act="ciedit" data-k="title">${esc(c.title || 'Untitled')}</h3>
+  ${c.blurb ? `<p class="tap" style="margin:0" data-act="ciedit" data-k="blurb">${esc(c.blurb)}</p>` : ''}
+  ${c.hook ? `<p class="cihalf"><span class="lbl">Look at what AI can do</span>${esc(c.hook)}</p>` : ''}
+  ${c.question ? `<p class="cihalf"><span class="lbl">…what it can do to us</span>${esc(c.question)}</p>` : ''}
+  ${open ? `${c.build ? `<p class="muted small" style="margin:0"><b>Where it comes from:</b> ${esc(c.build)}</p>` : ''}${c.yours ? `<p class="muted small" style="margin:0"><b>Your part:</b> ${esc(c.yours)}</p>` : ''}
+    ${flow.length ? `<span class="lbl">Filming flow</span><ol class="ciflow">${flow.map(f => `<li><b>${esc(lab(f[0]))}</b><span>${esc(f[1] || '')}</span></li>`).join('')}</ol><p class="muted small" style="margin:0">The screens and your real questions are on the Mac, under Claude ideas.</p>` : ''}` : ''}
+  <div class="act">${c.build || flow.length ? `<button class="btn line" data-act="ciopen">${open ? 'Less' : 'Journey'}</button>` : ''}<button class="btn line" data-act="ciedit">Edit</button><button class="ib" data-act="cidel" aria-label="Delete">${ICON.trash}</button><button class="btn red" data-act="cimove">Move to My ideas</button></div></li>`;
+};
+function vClaude() {
+  setTop('Claude ideas', ['My ideas', '#/ideas']);
+  const all = S.concepts.filter(c => c.by === 'claude' && !c.raw), fresh = all.filter(c => c.ci).sort((a, b) => (b.at || 0) - (a.at || 0)), old = all.filter(c => !c.ci);
+  return `<h1 class="ptitle">Claude <span class="r">ideas</span></h1><p class="psub">Episodes Claude pitched from things you really built. They stay out of My ideas until you move one over.</p>
+  ${fresh.length ? `<ul class="list">${fresh.map(ciCard).join('')}</ul>` : `<div class="empty">No new pitches right now.</div>`}
+  ${old.length ? `<details class="later"><summary><span>Older Claude ideas</span><span class="muted small">${old.length}</span></summary><ul class="list">${old.map(ciCard).join('')}</ul></details>` : ''}`;
+}
+const CIK = [['title', 'Title'], ['blurb', 'The idea'], ['hook', 'Look at what AI can do'], ['question', '…what it can do to us'], ['yours', 'Your part']];
+function editCI(id, k) {
+  const c = S.concepts.find(x => x.id === id); if (!c) return;
+  const j = Math.max(0, CIK.findIndex(x => x[0] === k)), [key, title] = CIK[j];
+  openEditor({ small: 'Claude idea · ' + (c.title || ''), title, value: c[key] || '', focus: true,
+    onInput: v => { const x = S.concepts.find(y => y.id === id); if (x) { x[key] = v; commit(true); } },
+    prev: j > 0 ? () => editCI(id, CIK[j - 1][0]) : null, next: j < CIK.length - 1 ? () => editCI(id, CIK[j + 1][0]) : null });
+}
+function moveCI(id) {
+  const c = S.concepts.find(x => x.id === id); if (!c) return;
+  const prev = { by: c.by, from: c.from, movedAt: c.movedAt };
+  c.by = 'jeremy'; c.from = 'claude'; c.movedAt = Date.now(); commit();
+  toast('Moved to My ideas. It’s yours now.', () => { const x = S.concepts.find(y => y.id === id); if (x) { x.by = prev.by; if (prev.from == null) delete x.from; else x.from = prev.from; if (prev.movedAt == null) delete x.movedAt; else x.movedAt = prev.movedAt; commit(); } });
+}
 
 function newEpisode(fields = {}) { const n = Math.max(0, ...S.episodes.map(e => +e.n || 0)) + 1; const e = { id: uid(), n, title: '', stage: 'idea', ...fields }; S.episodes.push(e); return e; }
 function promote(id) {
   const c = S.concepts.find(x => x.id === id); if (!c) return;
   S.concepts = S.concepts.filter(x => x.id !== id);
   const { id: _i, raw, text, at, question, source, ...rest } = c;
-  const e = newEpisode(raw ? { title: (text || '').split('\n')[0].slice(0, 70), build: text || '', by: c.by || 'jeremy', said: text || '', saidAt: fmtD(at) } : { ...rest, faith: question || '', prod: source ? 'From: ' + source : '' });
+  const e = newEpisode(raw ? { title: (text || '').split('\n')[0].slice(0, 70), build: text || '', by: c.by || 'jeremy', said: text || '', saidAt: fmtD(at) } : { ...rest, ...(c.pack ? { id: c.pack } : {}), faith: question || '', prod: source ? 'From: ' + source : '' });
   if (isMine(e)) e.slot = e.n;
   commit(); toast(epLabel(e) + ' added to the run');
   location.hash = '#/ep/' + e.id;
@@ -567,7 +603,7 @@ function vMore() {
   const row = (href, ic, red, t, sub, cnt) => `<li><a href="${href}"><span class="ic${red ? ' r' : ''}">${ic}</span><span class="tx">${t}<small>${sub}</small></span>${cnt != null ? `<span class="cnt">${cnt}</span>` : ''}<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a></li>`;
   return `<h1 class="ptitle">Mo<span class="r">re</span></h1>
   <div class="h2"><h2>Make the show</h2></div>
-  <ul class="menu">${row('#/promo', ICON.film, 1, 'Promo videos', 'Short scripts and the prompter', S.shorts.length)}${row('#/canvas', ICON.canvas, 0, 'Canvas', 'Loose thoughts, grouped', S.canvas.notes.length)}${row('#/files', ICON.folder, 0, 'Files', 'What’s on your Mac', FILESDOC?.files?.length ?? null)}</ul>
+  <ul class="menu">${row('#/claude', ICON.ideas, 0, 'Claude ideas', 'Episodes Claude pitched, kept apart from yours', S.concepts.filter(c => c.by === 'claude' && c.ci).length)}${row('#/promo', ICON.film, 1, 'Promo videos', 'Short scripts and the prompter', S.shorts.length)}${row('#/canvas', ICON.canvas, 0, 'Canvas', 'Loose thoughts, grouped', S.canvas.notes.length)}${row('#/files', ICON.folder, 0, 'Files', 'What’s on your Mac', FILESDOC?.files?.length ?? null)}</ul>
   <div class="h2"><h2>Today</h2></div>
   <ul class="menu">${row('#/todos', ICON.todo, 0, 'To-dos', 'The same list as on your Mac', S.todos.filter(t => !t.done).length)}</ul>
   <div class="h2"><h2>This phone</h2></div>
@@ -663,6 +699,10 @@ document.addEventListener('click', ev => {
     case 'editraw': editRaw(cid); break;
     case 'delconcept': arm(a, () => removeFrom(S.concepts, cid, 'Idea')); break;
     case 'promote': promote(cid); break;
+    case 'ciopen': ciOpen = ciOpen === cid ? null : cid; render(); break;
+    case 'ciedit': editCI(cid, a.dataset.k || 'title'); break;
+    case 'cidel': arm(a, () => removeFrom(S.concepts, cid, 'Claude idea')); break;
+    case 'cimove': moveCI(cid); break;
     case 'newep': { const e = newEpisode({ by: 'jeremy' }); e.slot = e.n; commit(); location.hash = '#/ep/' + e.id; setTimeout(() => $('.sbtitle')?.focus(), 50); break; }
     case 'tick': { const t = S.todos.find(x => x.id === tid); if (t) { t.done = !t.done; commit(); if (t.done) toast('Nice. Done.', () => { t.done = false; }); } break; }
     case 'deltodo': arm(a, () => removeFrom(S.todos, tid, 'To-do'), 'Delete'); break;
