@@ -33,9 +33,7 @@ DESC = ("A pastor builds real apps with AI on camera, then talks about what all 
 e = html.escape
 
 PITCH_SUBJECT = "App pitch"
-PITCH_BODY = ("The app (one line):\n\n"
-              "Who it's for:\n\n"
-              "The problem it solves:\n\n"
+PITCH_BODY = ("Your pitch, in 3 sentences or less (what the app is, who it's for, the problem it solves):\n\n"
               "Your first name and town, as you'd like them said on the show (or \"keep me anonymous\"):\n")
 
 
@@ -168,13 +166,13 @@ def contact_section():
 def pitch_band(heading="Pitch an app", lead=None, on_pitch_page=False):
     lead = lead or ("Every episode ends with Pitch an App. You send me an app you wish existed, "
                     "I read one on the show, give it an honest gut call, and try building it with AI right there. "
-                    "If it works, you can grab it from that episode's page.")
+                    "If it works, you can grab it from that episode's page. The one rule: 3 sentences or less.")
     return f"""<section id="pitch" class="pitchband">
   <div class="pb-k osw">{"Four steps" if on_pitch_page else "Every episode"}</div>
   <h2 class="anton">{e(heading)}</h2>
   <p class="prose">{e(lead)}</p>
   <ol class="pb-steps">
-    <li><b>You pitch it</b><span>One app you wish existed, for your church, your family, your job or just for fun.</span></li>
+    <li><b>You pitch it</b><span>One app you wish existed, in 3 sentences or less. For your church, your family, your job or just for fun.</span></li>
     <li><b>I read it on the show</b><span>First name and town, only if you say so.</span></li>
     <li><b>Gut call</b><span>Build it, tweak it or pass, and why.</span></li>
     <li><b>We try it</b><span>AI takes a swing on camera. Whatever it makes goes on the episode page.</span></li>
@@ -296,7 +294,7 @@ def build_about():
         ("Are you for AI or against it?", "Both, honestly. These tools can do amazing things. They can also quietly change us. The show looks hard at both, and leaves the hype and the doom to other people."),
         ("What's \"Steal this build\"?", "Every episode ends with something you can take home: the prompt, the file, or the finished app. Grab it from that episode's page here on the site."),
         ("Which AI tools do you use?", "Whatever does the job. You'll see different tools across the season, and the show notes say which one was used and why."),
-        ("Can I pitch an app?", "Yes, that's the best part. Every episode has a Pitch an App segment. Send your idea from the <a href=\"/pitch/\">Pitch an app</a> page."),
+        ("Can I pitch an app?", "Yes, that's the best part. Every episode has a Pitch an App segment. Send your idea in 3 sentences or less from the <a href=\"/pitch/\">Pitch an app</a> page."),
         ("Can I suggest an episode?", f"Please do. Email <a href=\"mailto:{EMAIL}?subject=Episode%20idea\">{EMAIL}</a> with the build you want to see or the question you want talked through."),
     ]
     faq_html = "".join(f"<div><h3>{e(q)}</h3><p>{a if '<a' in a else e(a)}</p></div>" for q, a in faqs)
@@ -336,7 +334,7 @@ def build_about():
   </div>
   <div class="box" style="margin-top:20px">
     <h3 class="osw">4. Pitch an app</h3>
-    <p style="margin:0">Then it's your turn. I read one listener's app pitch, give it a gut call and let AI take a swing at it on camera. <a href="/pitch/">Pitch yours</a>.</p>
+    <p style="margin:0">Then it's your turn. I read one listener's app pitch, give it a gut call and let AI take a swing at it on camera. <a href="/pitch/">Pitch yours</a> in 3 sentences or less.</p>
   </div>
 </section>
 
@@ -403,7 +401,7 @@ def pitch_box(ep):
             body += f'<p class="ctas left" style="margin-top:16px"><a class="btn red" href="{e(p["url"])}">Try it</a></p>'
     else:
         body = ('<p style="margin:0">Every episode ends with a listener&rsquo;s app idea: read on the show, '
-                'a gut call, and AI takes a swing at it on camera. This one could be yours.</p>')
+                'a gut call, and AI takes a swing at it on camera. This one could be yours. Pitch it in 3 sentences or less.</p>')
     return f"""<div class="box pitchbox" style="margin-top:20px">
   <h3 class="osw">Pitch an app</h3>
   {body}
@@ -519,7 +517,7 @@ def build_pitch():
     good = [
         ("Small and real", "A problem you actually have. \"A sign-up sheet for our potluck that doesn't need an account\" beats \"an app that fixes the church.\""),
         ("For someone", "Your church, your small group, your classroom, your kids, your team, you. Say who'd use it."),
-        ("One sentence", "If you can say it in one line, AI can usually take a real swing at it in a few minutes."),
+        ("3 sentences or less", "That's the rule. What it is, who it's for, the problem it solves. If it takes more than three sentences, it's probably two apps."),
         ("Weird is welcome", "Silly, specific and oddly niche pitches make the best segments."),
     ]
     good_html = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in good)
@@ -529,9 +527,9 @@ def build_pitch():
 <header class="phead">
   <div class="kick">Every <b>episode</b></div>
   <h1 class="anton">You pitch it.<br><span>I build it.</span></h1>
-  <p class="lead">Got an app you wish existed? Every episode ends with Pitch an App: I read one listener&rsquo;s idea on the show, give it an honest gut call, and let AI take a swing at building it right there.</p>
+  <p class="lead">Got an app you wish existed? Every episode ends with Pitch an App: I read one listener&rsquo;s idea on the show, give it an honest gut call, and let AI take a swing at building it right there. The one rule: <b>3 sentences or less</b>.</p>
   <p class="ctas left" style="margin-top:30px"><a class="btn red" href="{e(pitch_mailto())}">Pitch me an app</a></p>
-  <p class="muted" style="margin:14px 0 0;font-size:15px">Opens an email to {EMAIL} with a short template. Or just write it however you like.</p>
+  <p class="muted" style="margin:14px 0 0;font-size:15px">Opens an email to {EMAIL} with a short template. Or write it however you like, in 3 sentences or less.</p>
 </header>
 </div>
 <div class="wrap">
