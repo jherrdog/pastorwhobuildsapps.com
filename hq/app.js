@@ -103,13 +103,14 @@ const Merge = (() => {
 })();
 
 /* ---------------- storage ---------------- */
-const K = { doc: 'hq.doc', base: 'hq.base', sha: 'hq.sha', set: 'hq.settings', files: 'hq.files', sup: 'hq.sup', last: 'hq.last' };
+const K = { doc: 'hq.doc', base: 'hq.base', sha: 'hq.sha', set: 'hq.settings', files: 'hq.files', jrn: 'hq.jrn', sup: 'hq.sup', last: 'hq.last' };
 const lget = (k, d = null) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
 const lset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } };
 let S = norm(lget(K.doc));
 let BASE = lget(K.base);
 let SHA = lget(K.sha);
 let FILESDOC = lget(K.files);
+let JDOC = lget(K.jrn);
 const superseded = new Set(lget(K.sup, []));
 const persist = () => lset(K.doc, S);
 
@@ -165,7 +166,7 @@ class GitHub {
 let gh = SET ? new GitHub(SET) : null;
 
 /* ---------------- sync ---------------- */
-const DOC = 'hq.json', FILES = 'files.json';
+const DOC = 'hq.json', FILES = 'files.json', JOURNEY = 'journey.json';
 let syncing = false, again = false, syncT = null, lastOk = lget(K.last, 0), syncErr = null, filesAt = 0;
 function setSync(state, err) {
   syncErr = err || null;
@@ -198,7 +199,8 @@ async function sync() {
       BASE = clone(merged); lset(K.base, BASE); lset(K.sha, SHA); break;
     }
     lastOk = Date.now(); lset(K.last, lastOk); setSync('ok');
-    if (Date.now() - filesAt > 5 * 60e3) { filesAt = Date.now(); gh.get(FILES).then(f => { if (f) { FILESDOC = JSON.parse(f.text); lset(K.files, FILESDOC); if (route()[0] === 'files') softRender(); } }).catch(() => { }); }
+    if (Date.now() - filesAt > 5 * 60e3) { filesAt = Date.now(); gh.get(FILES).then(f => { if (f) { FILESDOC = JSON.parse(f.text); lset(K.files, FILESDOC); if (route()[0] === 'files') softRender(); } }).catch(() => { });
+      gh.get(JOURNEY).then(f => { if (f) { JDOC = JSON.parse(f.text); lset(K.jrn, JDOC); if (['ep', 'claude'].includes(route()[0])) softRender(); } }).catch(() => { }); }
   } catch (e) {
     setSync(e.offline ? 'off' : 'err', e);
     if (e.status === 401) toast('GitHub didn’t accept the access token. Open Settings to reconnect.');
@@ -307,7 +309,7 @@ const conceptCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div cla
 /* ---------------- views: claude ideas ---------------- */
 let ciOpen = null;
 const ciCard = c => {
-  const flow = Array.isArray(c.flow) ? c.flow : [], open = ciOpen === c.id;
+  const flow = Array.isArray(c.flow) ? c.flow : [], open = ciOpen === c.id, hasJ = jSteps(c.id).length > 0;
   const lab = t => { t = String(t || ''); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
   return `<li class="card ci" data-cid="${esc(c.id)}"><div class="meta"><span class="pill cl">Claude’s idea</span>${flow.length ? `<span class="when">${flow.length} beats</span>` : ''}</div>
   <h3 class="tap" data-act="ciedit" data-k="title">${esc(c.title || 'Untitled')}</h3>
@@ -315,8 +317,8 @@ const ciCard = c => {
   ${c.hook ? `<p class="cihalf"><span class="lbl">Look at what AI can do</span>${esc(c.hook)}</p>` : ''}
   ${c.question ? `<p class="cihalf"><span class="lbl">…what it can do to us</span>${esc(c.question)}</p>` : ''}
   ${open ? `${c.build ? `<p class="muted small" style="margin:0"><b>Where it comes from:</b> ${esc(c.build)}</p>` : ''}${c.yours ? `<p class="muted small" style="margin:0"><b>Your part:</b> ${esc(c.yours)}</p>` : ''}
-    ${flow.length ? `<span class="lbl">Filming flow</span><ol class="ciflow">${flow.map(f => `<li><b>${esc(lab(f[0]))}</b><span>${esc(f[1] || '')}</span></li>`).join('')}</ol><p class="muted small" style="margin:0">The screens and your real questions are on the Mac, under Claude ideas.</p>` : ''}` : ''}
-  <div class="act">${c.build || flow.length ? `<button class="btn line" data-act="ciopen">${open ? 'Less' : 'Journey'}</button>` : ''}<button class="btn line" data-act="ciedit">Edit</button><button class="ib" data-act="cidel" aria-label="Delete">${ICON.trash}</button><button class="btn red" data-act="cimove">Move to My ideas</button></div></li>`;
+    ${jSteps(c.id).length ? jHTML(c.id, c.hook, c.question) : flow.length ? `<span class="lbl">Filming flow</span><ol class="ciflow">${flow.map(f => `<li><b>${esc(lab(f[0]))}</b><span>${esc(f[1] || '')}</span></li>`).join('')}</ol>` : ''}` : ''}
+  <div class="act">${c.build || flow.length || hasJ ? `<button class="btn line" data-act="ciopen">${open ? 'Less' : 'Journey'}</button>` : ''}<button class="btn line" data-act="ciedit">Edit</button><button class="ib" data-act="cidel" aria-label="Delete">${ICON.trash}</button><button class="btn red" data-act="cimove">Move to My ideas</button></div></li>`;
 };
 function vClaude() {
   setTop('Claude ideas', ['My ideas', '#/ideas']);
@@ -404,6 +406,7 @@ function vStory(r) {
   <div class="pills" role="group" aria-label="Stage">${STAGES.map(([k, l], j) => `<button data-act="stage" data-stage="${k}" class="${j === 4 ? 'pub' : ''}" aria-pressed="${j === ix}">${l}</button>`).join('')}</div>
   ${e.said ? `<blockquote class="sbq">“${esc(e.said)}”<small>You, ${esc(e.saidAt || '')}</small></blockquote>` : ''}
   <button class="card tap yours" style="margin-top:14px" data-act="editfield" data-k="yours"><span class="lbl">Your part</span><span class="${filled(e, 'yours') ? '' : 'muted'}" style="white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(e.yours || 'The stories and honest answers only you have. Fill these in before you record.')}</span></button>
+  ${jHTML(e.id, e.hook, e.faith)}
   <div class="h2"><h2>The storyboard</h2><span class="muted small">${beatsDone(e)} of ${BEATS.length} beats</span></div>
   <ol class="frames">${BEATS.map((b, j) => `<li><button class="fr${b.hot ? ' hot' : ''}${filled(e, b.k) ? ' on' : ''}" data-act="beat" data-j="${j}"><span class="n">${j + 1}</span><span class="ft"><b>${esc(b.t)}</b><em>${esc(b.m)}</em></span>
     <p class="fp${filled(e, b.k) ? '' : ' ph'}">${esc(filled(e, b.k) ? e[b.k] : (b.k === 'close' && nx ? `Where to find the show. Tease next time: ${nx.title || epLabel(nx)}.` : b.p))}</p>${b.k2 && filled(e, b.k2) ? `<p class="os"><b>On screen:</b> ${esc(e[b.k2])}</p>` : ''}</button></li>`).join('')}</ol>
@@ -414,7 +417,51 @@ function vStory(r) {
   <ul class="menu">${DETAILS.map(([k, l, p]) => `<li><button data-act="editfield" data-k="${k}"><span class="tx">${esc(l)}<small>${esc(filled(e, k) ? String(e[k]).slice(0, 90) : p)}</small></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></li>`).join('')}</ul>
   <div class="sbnav">${prev ? `<a class="btn line" style="text-decoration:none" href="#/ep/${esc(prev.id)}">${ICON.left} ${esc(epLabel(prev))}</a>` : '<span></span>'}${nx ? `<a class="btn line" style="text-decoration:none" href="#/ep/${esc(nx.id)}">${esc(epLabel(nx))} ${ICON.right}</a>` : ''}</div>`;
 }
-AFTER.ep = () => { const t = $('.sbtitle'); if (t) grow(t); };
+AFTER.ep = () => { const t = $('.sbtitle'); if (t) grow(t); jLoad(); };
+AFTER.claude = () => jLoad();
+
+/* ---------------- journey packs (filming flow + screens) ----------------
+   The Mac writes journey.json (every episode's and Claude idea's pack) and the screens under journey/ in your
+   private data repo. Screens load from there with your token and stay cached on the phone by their GitHub sha. */
+const jlab = t => { t = String(t || ''); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+const jSteps = id => { const p = JDOC && JDOC.packs && JDOC.packs[id]; return p && Array.isArray(p.steps) ? p.steps : []; };
+const jImg = p => /^journey\//.test(String(p || '')) ? `<img data-jimg="${esc(p)}" alt="" class="jimg">` : '';
+function jStep(s) {
+  const w = s.status === 'waiting', sc = (Array.isArray(s.screens) ? s.screens : []).filter(p => /^journey\//.test(p)), q = Array.isArray(s.question) ? s.question : s.question ? [s.question] : [];
+  return `<li class="jst${w ? ' wait' : ''}"><div class="jh"><span class="jn">${esc(s.n || '')}</span><b>${esc(jlab(s.label || s.title))}</b>${s.date ? `<em>${esc(s.date)}</em>` : ''}${w ? '<em>Not yet</em>' : ''}</div>
+  ${s.talk ? `<p class="jtalk">${esc(s.talk)}</p>` : ''}${q.length ? `<blockquote class="jq">${q.map(x => '“' + esc(x) + '”').join('<br>')}<small>What you asked</small></blockquote>` : ''}
+  ${s.decision ? `<p class="jdec"><span>Action point</span>${esc(s.decision)}</p>` : ''}${sc.length ? `<div class="jsc">${sc.map(jImg).join('')}</div>` : ''}</li>`;
+}
+function jHTML(id, hook, faith) {
+  const st = jSteps(id); if (!st.length) return '';
+  const hi = st.filter(s => s.highlight), flow = hi.length ? hi : st, rest = hi.length ? st.filter(s => !s.highlight) : [];
+  return `<section class="jrn"><div class="h2"><h2>Filming flow</h2></div><p class="muted small" style="margin:-4px 0 10px">Talk through these in order. The screens drop into the edit when you mention each one.</p>
+  <ol class="jflow">${hook ? `<li class="jbook"><span class="jn">Open</span><div><b>Cold open</b><p>${esc(hook)}</p></div></li>` : ''}${flow.map((s, i) => `<li><span class="jn">${i + 1}</span><div><b>${esc(jlab(s.label || s.title))}</b><p>${esc(s.talk || s.decision || '')}</p></div></li>`).join('')}${faith ? `<li class="jbook"><span class="jn">End</span><div><b>The question</b><p>${esc(faith)}</p></div></li>` : ''}</ol>
+  <div class="h2"><h2>The journey, with screens</h2></div>
+  <ol class="jsteps">${flow.map(jStep).join('')}</ol>
+  ${rest.length ? `<details class="jmore"><summary>More screens if you mention them (${rest.length})</summary><ol class="jsteps">${rest.map(jStep).join('')}</ol></details>` : ''}</section>`;
+}
+const JURL = {};
+async function jBlob(path) {
+  const sha = JDOC && JDOC.imgs && JDOC.imgs[path], key = new Request(location.origin + '/__jimg/' + (sha || encodeURIComponent(path)));
+  let cache = null; try { cache = await caches.open('hq-jimg'); const hit = await cache.match(key); if (hit) return hit.blob(); } catch (_) { }
+  if (!gh) return null;
+  const res = await fetch(gh.base + '/contents/' + path.split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: `Bearer ${gh.s.token}`, Accept: 'application/vnd.github.raw' } });
+  if (!res.ok) return null;
+  const b = await res.blob();
+  try { if (cache && sha) await cache.put(key, new Response(b, { headers: { 'Content-Type': b.type || 'image/jpeg' } })); } catch (_) { }
+  return b;
+}
+function jLoad() {
+  $$('img[data-jimg]:not([src])').forEach(async im => {
+    const p = im.dataset.jimg;
+    try { if (!JURL[p]) { const b = await jBlob(p); if (!b) { im.remove(); return; } JURL[p] = URL.createObjectURL(b); } im.src = JURL[p]; } catch (_) { }
+  });
+}
+document.addEventListener('click', ev => {
+  const im = ev.target.closest && ev.target.closest('img[data-jimg]'); if (!im || !im.src) return;
+  const d = document.createElement('div'); d.className = 'jzoom'; d.innerHTML = `<img src="${im.src}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d);
+});
 function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 
 /* ---------------- full-screen editor ---------------- */

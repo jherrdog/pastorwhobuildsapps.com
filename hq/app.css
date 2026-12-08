@@ -306,3 +306,31 @@ body.typing .toast{bottom:calc(var(--safe-b) + 14px)}
 .ciflow li span{color:var(--mute);font-size:14px;line-height:1.4}
 .card.ci .act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .card.ci .act .btn.red{margin-left:auto}
+
+/* ---------- journey packs: filming flow + screens ---------- */
+.jrn{margin:18px 0 6px}
+.jflow{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.jflow li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.jflow li b{display:block;font-size:16px}
+.jflow li p{margin:2px 0 0;font-size:15px;line-height:1.4;color:var(--mute)}
+.jflow .jn{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:400 20px/1 Anton,Impact,sans-serif}
+.jflow .jbook .jn{background:var(--ink);color:var(--bg);font:600 11px/1 Inter,system-ui,sans-serif}
+.jsteps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.jst{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px}
+.jst.wait{border-style:dashed;opacity:.8}
+.jh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.jh .jn{font:400 18px/1 Anton,Impact,sans-serif;color:var(--red)}
+.jh b{font-weight:600;font-size:16px}
+.jh em{font-style:normal;color:var(--mute);font-size:13px}
+.jtalk{margin:6px 0 0;font-size:15px;line-height:1.45}
+.jq{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--red);font-size:15px;line-height:1.45;font-style:italic}
+.jq small{display:block;font-style:normal;color:var(--mute);font-size:12px;margin-top:4px}
+.jdec{margin:10px 0 0;font-size:15px;line-height:1.45}
+.jdec span{display:inline-block;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;margin-right:8px}
+.jsc{display:flex;gap:10px;overflow-x:auto;margin:12px -14px 0;padding:0 14px 4px;scroll-snap-type:x mandatory}
+.jimg{height:170px;min-width:120px;border-radius:10px;border:1px solid var(--rule);flex:none;background:var(--soft);scroll-snap-align:start}
+.jmore{margin-top:14px}
+.jmore summary{font-weight:600;padding:10px 0;color:var(--red)}
+.jzoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:calc(var(--safe-t) + 10px) 10px calc(var(--safe-b) + 10px)}
+.jzoom img{max-width:100%;max-height:100%;border-radius:8px}
+.ci .jrn{margin:6px 0 0}
