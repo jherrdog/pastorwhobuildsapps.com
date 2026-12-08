@@ -268,7 +268,7 @@ function vToday() {
   const raw = S.concepts.filter(c => c.raw).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
   const emptyShow = !S.episodes.length && !S.concepts.length;
   return `${!isStandalone() ? a2hs() : ''}
-  <div class="hero"><img class="pba" src="icons/pba-badge.svg" alt="Pastor Builds Apps badge" width="104" height="104"><div>
+  <div class="hero"><div>
   <h1 class="hello">${esc(hi)},<br><span>Jeremy</span></h1>
   <p class="date">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p></div></div>
   <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
