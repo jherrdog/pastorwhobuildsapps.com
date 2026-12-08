@@ -17,12 +17,12 @@ from episodes import ACT_BLURBS, ACTS, EPISODES  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://pastorwhobuildsapps.com"
-SHOW = "The Pastor Who Builds Apps"
+SHOW = "Pastor Builds Apps"
 EMAIL = "hello@pastorwhobuildsapps.com"
 YEAR = "2026"
 
 # Paste the show's links here when they exist. Empty = "Coming soon".
-YOUTUBE = "https://www.youtube.com/@PastorWhoBuildsApps"
+YOUTUBE = "https://www.youtube.com/channel/UCw1TowLbl7eJkq-KDmk3kcw"  # channel id: survives a handle change
 SPOTIFY = ""
 APPLE = ""
 
@@ -133,7 +133,7 @@ def nav(current):
         f'<a href="{href}"{cur if href == current else ""}>{label}</a>'
         for href, label in NAV)
     return f"""<div class="wrap">
-<nav class="top" aria-label="Main"><a class="osw logo" href="/">PWB<b>A</b></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
+<nav class="top" aria-label="Main"><a class="osw logo" href="/">Pastor Builds <b>Apps</b></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
 </div>
 """
 
@@ -235,10 +235,9 @@ def build_home():
     body = head(SHOW, DESC, "/", og_alt=f"{SHOW}: {TAGLINE}", jsonld=ld) + nav("/") + f"""<main id="main">
 <div class="wrap">
 <header class="hero">
-  <div class="osw t rise d1">The Pastor Who</div>
-  <h1 class="anton rise d2">Builds <span>Apps</span></h1>
+  <h1 class="anton rise d2">Pastor<br>Builds<br><span>Apps</span></h1>
   <div class="bar rise d3"><div>Look at what AI can do</div><div>Look at what AI can do to us</div></div>
-  <p class="lead rise d4">A working pastor builds genuinely cool stuff with AI, right on screen. Then we talk about it: what it's good for, what it's doing to us, and where faith fits in the middle of all of it. No hype, no doom, no sermon.</p>
+  <p class="lead rise d4">Yes, that’s the whole name. A working pastor builds genuinely cool stuff with AI, right on screen. Then we talk about it: what it's good for, what it's doing to us, and where faith fits in the middle of all of it. No hype, no doom, no sermon.</p>
   <div class="ctas rise d5">
     <a class="btn red" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">{ICON_YT}Subscribe on YouTube</a>
     <a class="btn" href="/episodes/">See the season</a>
@@ -265,7 +264,7 @@ def build_home():
 {listen_section()}
 <section id="for">
   <div class="host">
-    <img src="/cover.jpg" alt="The Pastor Who Builds Apps show cover art" width="600" height="600" loading="lazy">
+    <img src="/cover.jpg" alt="Pastor Builds Apps show cover art" width="600" height="600" loading="lazy">
     <div>
       <h2 class="anton">Who it's for</h2>
       <p>Pastors and church staff who feel like they should figure out AI and want someone to show them honestly. Developers and tinkerers who rarely hear faith and craft in the same breath. And anyone who thinks this stuff is fascinating and a little unsettling at the same time.</p>
@@ -282,7 +281,7 @@ def build_home():
 
 # ---------- about ----------
 def build_about():
-    desc = ("Meet the host of The Pastor Who Builds Apps: a working pastor who builds real apps with AI "
+    desc = ("Meet the host of Pastor Builds Apps: a working pastor who builds real apps with AI "
             "and talks honestly about what it's doing to us.")
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "AboutPage", "url": SITE + "/about/", "name": f"About | {SHOW}", "about": {"@id": SITE + "/#show"}},
@@ -315,7 +314,7 @@ def build_about():
 
 <section>
   <div class="host">
-    <img src="/cover.jpg" alt="The Pastor Who Builds Apps show cover art" width="600" height="600" loading="lazy">
+    <img src="/cover.jpg" alt="Pastor Builds Apps show cover art" width="600" height="600" loading="lazy">
     <div class="prose">
       <h2 class="anton">Hi, I'm Jeremy</h2>
       <p>I'm a pastor. I spend my weeks with people: weddings, hospital rooms, Sunday mornings and a lot of coffee. I also build apps, and lately AI has made that a whole lot more fun.</p>
@@ -356,7 +355,7 @@ def build_about():
 
 # ---------- episodes index ----------
 def build_episodes():
-    desc = ("Season one of The Pastor Who Builds Apps: real AI builds from my own life, from launching "
+    desc = ("Season one of Pastor Builds Apps: real AI builds from my own life, from launching "
             "this show in one night to the apps I use every day, and the conversations they start.")
     blocks = []
     for act in sorted(ACTS):
@@ -508,7 +507,7 @@ def build_episode(i, ep):
 
 
 def build_pitch():
-    desc = ("Pitch an App: every episode of The Pastor Who Builds Apps ends with a listener's app idea. "
+    desc = ("Pitch an App: every episode of Pastor Builds Apps ends with a listener's app idea. "
             "Send yours, hear it on the show, and watch AI take a swing at building it.")
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "WebPage", "url": SITE + "/pitch/", "name": f"Pitch an app | {SHOW}",
@@ -582,7 +581,7 @@ def build_meta_files():
     write("sitemap.xml", "\n".join(sm) + "\n")
     write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /hq/\n\nSitemap: {SITE}/sitemap.xml\n")
     manifest = {
-        "name": SHOW, "short_name": "PWBA", "start_url": "/", "display": "standalone",
+        "name": SHOW, "short_name": "Pastor Builds Apps", "start_url": "/", "display": "standalone",
         "background_color": "#F5F0E6", "theme_color": "#FF4F00",
         "icons": [{"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"},
                   {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}],

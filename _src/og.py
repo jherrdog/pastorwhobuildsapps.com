@@ -37,9 +37,8 @@ def page(inner, extra_css=""):
 def default_card():
     return page("""
 <div class="frame"></div>
-<div style="position:absolute;top:108px;left:0;right:0;text-align:center">
-  <div class="osw" style="font-size:40px;letter-spacing:.45em;margin-right:-.45em">The Pastor Who</div>
-  <div class="anton" style="font-size:230px;margin-top:6px">Builds <span class="red">Apps</span></div>
+<div style="position:absolute;top:62px;left:0;right:0;text-align:center">
+  <div class="anton" style="font-size:150px;line-height:.88">Pastor<br>Builds<br><span class="red">Apps</span></div>
 </div>
 <div class="foot"><span>Look at what AI can do</span><b>✦</b><span>Look at what AI can do to us</span></div>
 """)
@@ -49,7 +48,7 @@ def episodes_card():
     return page("""
 <div class="frame"></div>
 <div style="position:absolute;top:74px;left:80px;right:80px">
-  <div class="osw" style="font-size:30px;letter-spacing:6px">The Pastor Who Builds <span class="red">Apps</span> &middot; Season one</div>
+  <div class="osw" style="font-size:30px;letter-spacing:6px">Pastor Builds <span class="red">Apps</span> &middot; Season one</div>
   <div class="anton" style="font-size:112px;margin-top:26px">Real builds.<br><span class="red">Real conversations.</span></div>
 </div>
 <div class="foot"><span>pastorwhobuildsapps.com/episodes</span><b>✦</b><span>Faith &times; AI</span></div>
@@ -80,15 +79,16 @@ def ep_card(ep):
   </div>
 </div>
 <div style="position:absolute;left:76px;bottom:128px;background:#1a1a1a;color:#F5F0E6;padding:12px 20px;border-bottom:8px solid #FF4F00" class="anton"><span style="font-size:48px">{html.escape(ep['thumb'])}</span></div>
-<div class="foot"><span>The Pastor Who Builds <b>Apps</b></span><span>pastorwhobuildsapps.com</span></div>
+<div class="foot"><span>Pastor Builds <b>Apps</b></span><span>pastorwhobuildsapps.com</span></div>
 """)
 
 
-def icon_html(px):
-    return f"""<!doctype html><html><head>{FONTS}<style>
-*{{margin:0}}body{{width:{px}px;height:{px}px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;overflow:hidden}}
-div{{font-family:Anton,sans-serif;font-size:{px*0.78}px;line-height:1;color:#F5F0E6;letter-spacing:-.02em;transform:translateY(-.02em)}}
-span{{color:#FF4F00}}</style></head><body><div>B<span>A</span></div></body></html>"""
+def icon_html(px, small=False):
+    """The official PBA mark (vector, from podcast/brand/pba-mark): orange A, Anton outlines."""
+    name = "pba-icon-small.svg" if small else "pba-icon.svg"
+    svg = open(os.path.join(os.path.dirname(__file__), "brand", name)).read()
+    svg = svg.replace('width="1024" height="1024"', f'width="{px}" height="{px}"', 1)
+    return f"<!doctype html><html><head><style>*{{margin:0}}body{{width:{px}px;height:{px}px;overflow:hidden}}</style></head><body>{svg}</body></html>"
 
 
 def render(pw_page, markup, w, h):
@@ -114,8 +114,9 @@ def main():
         big = Image.open(io.BytesIO(render(pg, icon_html(512), 512, 512))).convert("RGB")
         big.save(os.path.join(ROOT, "icon-512.png"), optimize=True)
         big.resize((180, 180), Image.LANCZOS).save(os.path.join(ROOT, "apple-touch-icon.png"), optimize=True)
-        big.resize((64, 64), Image.LANCZOS).save(os.path.join(ROOT, "favicon.png"), optimize=True)
-        big.save(os.path.join(ROOT, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+        small = Image.open(io.BytesIO(render(pg, icon_html(64, small=True), 64, 64))).convert("RGB")
+        small.save(os.path.join(ROOT, "favicon.png"), optimize=True)
+        small.save(os.path.join(ROOT, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
         print("wrote icons")
         b.close()
 
