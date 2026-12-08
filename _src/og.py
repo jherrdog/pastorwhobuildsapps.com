@@ -83,11 +83,12 @@ def ep_card(ep):
 """)
 
 
-def icon_html(px):
-    return f"""<!doctype html><html><head>{FONTS}<style>
-*{{margin:0}}body{{width:{px}px;height:{px}px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;overflow:hidden}}
-div{{font-family:Anton,sans-serif;font-size:{px*0.6}px;line-height:1;color:#F5F0E6;letter-spacing:-.03em;transform:translateY(-.02em)}}
-span{{color:#FF4F00}}</style></head><body><div>PB<span>A</span></div></body></html>"""
+def icon_html(px, small=False):
+    """The official PBA mark (vector, from podcast/brand/pba-mark): orange A, Anton outlines."""
+    name = "pba-icon-small.svg" if small else "pba-icon.svg"
+    svg = open(os.path.join(os.path.dirname(__file__), "brand", name)).read()
+    svg = svg.replace('width="1024" height="1024"', f'width="{px}" height="{px}"', 1)
+    return f"<!doctype html><html><head><style>*{{margin:0}}body{{width:{px}px;height:{px}px;overflow:hidden}}</style></head><body>{svg}</body></html>"
 
 
 def render(pw_page, markup, w, h):
@@ -113,8 +114,9 @@ def main():
         big = Image.open(io.BytesIO(render(pg, icon_html(512), 512, 512))).convert("RGB")
         big.save(os.path.join(ROOT, "icon-512.png"), optimize=True)
         big.resize((180, 180), Image.LANCZOS).save(os.path.join(ROOT, "apple-touch-icon.png"), optimize=True)
-        big.resize((64, 64), Image.LANCZOS).save(os.path.join(ROOT, "favicon.png"), optimize=True)
-        big.save(os.path.join(ROOT, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
+        small = Image.open(io.BytesIO(render(pg, icon_html(64, small=True), 64, 64))).convert("RGB")
+        small.save(os.path.join(ROOT, "favicon.png"), optimize=True)
+        small.save(os.path.join(ROOT, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
         print("wrote icons")
         b.close()
 
