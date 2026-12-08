@@ -22,7 +22,7 @@ EMAIL = "hello@pastorwhobuildsapps.com"
 YEAR = "2026"
 
 # Paste the show's links here when they exist. Empty = "Coming soon".
-YOUTUBE = "https://www.youtube.com/@PastorWhoBuildsApps"
+YOUTUBE = "https://www.youtube.com/channel/UCw1TowLbl7eJkq-KDmk3kcw"  # channel id: survives a handle change
 SPOTIFY = ""
 APPLE = ""
 
