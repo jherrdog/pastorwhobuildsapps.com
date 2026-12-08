@@ -1,4 +1,4 @@
-/* Show HQ for iPhone.
+/* PBA app for iPhone (was Show HQ).
    Same data as the Mac app (episodes, concepts, todos, notes, shorts, canvas). It lives on this phone and in a
    private GitHub repo of yours (hq.json). The Mac app syncs with the same file, so both stay in step.
    Nothing here talks to any server except api.github.com, with your own token. */
@@ -34,6 +34,8 @@ const ICON = {
   folder: '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+  camera: '<svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  money: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
   ideas: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg>',
 };
 
@@ -198,6 +200,7 @@ async function sync() {
       } else SHA = sha;
       BASE = clone(merged); lset(K.base, BASE); lset(K.sha, SHA); break;
     }
+    await bizSync();
     lastOk = Date.now(); lset(K.last, lastOk); setSync('ok');
     if (Date.now() - filesAt > 5 * 60e3) { filesAt = Date.now(); gh.get(FILES).then(f => { if (f) { FILESDOC = JSON.parse(f.text); lset(K.files, FILESDOC); if (route()[0] === 'files') softRender(); } }).catch(() => { });
       gh.get(JOURNEY).then(f => { if (f) { JDOC = JSON.parse(f.text); lset(K.jrn, JDOC); if (['ep', 'claude'].includes(route()[0])) softRender(); } }).catch(() => { }); }
@@ -230,7 +233,7 @@ function removeFrom(arr, id, label) { const i = arr.findIndex(x => x.id === id);
 
 /* ---------------- routing ---------------- */
 const route = () => (location.hash || '#/today').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABOF = { today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'more', files: 'more', settings: 'more' };
+const TABOF = { today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'more', files: 'more', settings: 'more', money: 'more' };
 let pendingRender = false;
 function typing() { const a = document.activeElement; return a && a.matches('input,textarea,select') && (a.closest('#view') || a.closest('#sheet')); }
 function softRender() { if (typing() || !$('#sheet').hidden) { pendingRender = true; return; } render(); }
@@ -244,7 +247,7 @@ function render() {
   $('#tabs').hidden = false;
   const tab = TABOF[r[0]] || 'today';
   $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false'));
-  const views = { today: vToday, ideas: vIdeas, claude: vClaude, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings };
+  const views = { today: vToday, ideas: vIdeas, claude: vClaude, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings, money: vMoney };
   const fn = views[r[0]] || vToday;
   v.innerHTML = fn(r);
   (AFTER[r[0]] || (() => { }))(r);
@@ -272,7 +275,8 @@ function vToday() {
   <h1 class="hello">${esc(hi)},<br><span>Jeremy</span></h1>
   <p class="date">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p></div></div>
   <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
-  ${emptyShow ? `<div class="card" style="margin-top:14px"><b>Your show is on its way.</b><p class="muted small" style="margin:6px 0 0">${SET ? 'Open Show HQ on your Mac once. It sends your episodes, ideas and storyboards here, and keeps both in step from then on.' : 'This phone isn’t syncing yet. Connect it in Settings to bring your show over from the Mac.'}</p></div>` : ''}
+  <button class="catch rc" data-act="bzsnap"><b>${ICON.camera}</b>Snap a receipt…</button>
+  ${emptyShow ? `<div class="card" style="margin-top:14px"><b>Your show is on its way.</b><p class="muted small" style="margin:6px 0 0">${SET ? 'Open the PBA app on your Mac once. It sends your episodes, ideas and storyboards here, and keeps both in step from then on.' : 'This phone isn’t syncing yet. Connect it in Settings to bring your show over from the Mac.'}</p></div>` : ''}
   ${next ? `<section class="next"><p class="nl"><span>Up next · ${esc(epLabel(next))}</span><span>${esc(STAGES[stageIx(next)][1])}</span></p>
     <h2>${esc(next.title || 'Untitled')}</h2>${next.hook || next.build ? `<p>${esc(next.hook || next.build)}</p>` : ''}
     <div class="bar"><i style="width:${Math.round(beatsDone(next) / BEATS.length * 100)}%"></i></div>
@@ -634,7 +638,7 @@ function editNote(id) {
 function vFiles() {
   setTop('Files', ['More', '#/more']);
   const f = FILESDOC;
-  if (!f || !Array.isArray(f.files)) return `<h1 class="ptitle">Fi<span class="r">les</span></h1><div class="empty" style="margin-top:14px">Your file list comes from your Mac. Open Show HQ there once with phone sync on, and everything in “Pastor Who Builds Apps” shows up here.</div>`;
+  if (!f || !Array.isArray(f.files)) return `<h1 class="ptitle">Fi<span class="r">les</span></h1><div class="empty" style="margin-top:14px">Your file list comes from your Mac. Open the PBA app there once with phone sync on, and everything in “Pastor Who Builds Apps” shows up here.</div>`;
   const groups = new Map();
   for (const x of f.files) { const top = x.path.includes('/') ? x.path.split('/')[0] : 'Loose files'; if (!groups.has(top)) groups.set(top, []); groups.get(top).push(x); }
   const size = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
@@ -651,6 +655,8 @@ function vMore() {
   return `<h1 class="ptitle">Mo<span class="r">re</span></h1>
   <div class="h2"><h2>Make the show</h2></div>
   <ul class="menu">${row('#/claude', ICON.ideas, 0, 'Claude ideas', 'Episodes Claude pitched, kept apart from yours', S.concepts.filter(c => c.by === 'claude' && c.ci).length)}${row('#/promo', ICON.film, 1, 'Promo videos', 'Short scripts and the prompter', S.shorts.length)}${row('#/canvas', ICON.canvas, 0, 'Canvas', 'Loose thoughts, grouped', S.canvas.notes.length)}${row('#/files', ICON.folder, 0, 'Files', 'What’s on your Mac', FILESDOC?.files?.length ?? null)}</ul>
+  <div class="h2"><h2>Business</h2></div>
+  <ul class="menu">${row('#/money', ICON.money, 1, 'Receipts &amp; expenses', 'Snap receipts, see what you spent', BZ.items.filter(x => x.confirm).length || null)}</ul>
   <div class="h2"><h2>Today</h2></div>
   <ul class="menu">${row('#/todos', ICON.todo, 0, 'To-dos', 'The same list as on your Mac', S.todos.filter(t => !t.done).length)}</ul>
   <div class="h2"><h2>This phone</h2></div>
@@ -661,11 +667,11 @@ function vSettings() {
   const theme = lget('hq.theme') || 'auto';
   return `<h1 class="ptitle">Sett<span class="r">ings</span></h1>
   ${SET ? `<div class="card"><span class="lbl">Sync</span><p style="margin:0 0 4px">Saving to <b>${esc(SET.owner)}/${esc(SET.repo)}</b> on GitHub.</p><p class="muted small" style="margin:0 0 12px">${lastOk ? 'Last synced ' + esc(ago(lastOk)) + '.' : 'Not synced yet.'}${syncErr ? ' Last problem: ' + esc(syncErr.message) : ''}</p><button class="btn red wide" data-act="syncnow">Sync now</button></div>
-  <div class="card" style="margin-top:12px"><span class="lbl">Your Mac</span><p style="margin:0 0 12px">Show HQ on your Mac syncs with the same file. To switch it on there, copy this link, then on the Mac open Show HQ and choose <b>Phone sync</b> at the bottom of the sidebar and paste it.</p><button class="btn ink wide" data-act="copylink">${ICON.copy} Copy link for my Mac</button><p class="muted small" style="margin:10px 0 0">The link holds your access token, so keep it to yourself.</p></div>`
+  <div class="card" style="margin-top:12px"><span class="lbl">Your Mac</span><p style="margin:0 0 12px">The PBA app on your Mac syncs with the same file. To switch it on there, copy this link, then on the Mac open the PBA app and choose <b>Phone sync</b> at the bottom of the sidebar and paste it.</p><button class="btn ink wide" data-act="copylink">${ICON.copy} Copy link for my Mac</button><p class="muted small" style="margin:10px 0 0">The link holds your access token, so keep it to yourself.</p></div>`
     : `<div class="card"><span class="lbl">Sync</span><p style="margin:0 0 12px">This phone isn’t syncing. Your ideas stay on this phone until you connect.</p><button class="btn red wide" data-act="setup">Connect to GitHub</button></div>`}
   <div class="card" style="margin-top:12px"><span class="lbl">Look</span><div class="pills" style="margin:6px 0 0;padding:0">${[['auto', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-act="theme" data-theme="${k}" aria-pressed="${theme === k}">${l}</button>`).join('')}</div></div>
   ${SET ? `<button class="btn line wide" style="margin-top:22px" data-act="disconnect">Disconnect this phone</button>` : ''}
-  <p class="muted small" style="margin-top:22px;text-align:center">Show HQ · Pastor Builds Apps</p>`;
+  <p class="muted small" style="margin-top:22px;text-align:center">PBA app · Pastor Builds Apps</p>`;
 }
 
 /* ---------------- setup ---------------- */
@@ -673,8 +679,8 @@ const REPO_LINK = 'https://github.com/new?name=show-hq-data&visibility=private&d
 const TOKEN_LINK = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent('Show HQ') + '&description=' + encodeURIComponent('Lets Show HQ on my iPhone and Mac read and save my show') + '&expires_in=none&contents=write';
 function vSetup() {
   return `<div class="setup">${!isStandalone() ? a2hs() : ''}<img class="logo" src="icons/icon-512.png" alt=""><h1 class="ptitle">Show <span class="r">HQ</span></h1>
-  <p class="psub" style="font-size:16px">Your show, on your phone. It saves to a private GitHub repo of yours and stays in step with Show HQ on your Mac. Same as Cardeck. About two minutes, once.</p>
-  <div class="card" style="margin-top:6px"><span class="lbl">Easiest: set it up from your Mac</span><p style="margin:0 0 10px;font-size:15px">No GitHub sign-in on this phone. On your Mac, open <b>Show HQ</b> and click <b>Phone sync</b> at the bottom left. Follow the three steps there, then click <b>Copy link for iPhone</b>.</p>
+  <p class="psub" style="font-size:16px">Your show, on your phone. It saves to a private GitHub repo of yours and stays in step with the PBA app on your Mac. Same as Cardeck. About two minutes, once.</p>
+  <div class="card" style="margin-top:6px"><span class="lbl">Easiest: set it up from your Mac</span><p style="margin:0 0 10px;font-size:15px">No GitHub sign-in on this phone. On your Mac, open the <b>PBA app</b> and click <b>Phone sync</b> at the bottom left. Follow the three steps there, then click <b>Copy link for iPhone</b>.</p>
     <form class="form" id="linkf"><label><span>Paste that link here</span><input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://pastorwhobuildsapps.com/hq/#/connect=\u2026"></label><p class="msg" id="linkmsg" hidden></p><button class="btn red wide">Connect</button></form>
     <p class="muted small" style="margin:10px 0 0">The paste works through your Apple ID clipboard. You can also AirDrop or text the link to yourself and open it.</p></div>
   <details style="margin-top:14px"><summary class="muted small" style="padding:6px 0">Or do it all on this phone</summary>
@@ -694,7 +700,7 @@ function afterSetup() {
     ev.preventDefault(); const m = $('#linkmsg'), v = String(new FormData(lf).get('link') || '').trim();
     const say = (t, ok) => { m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); m.hidden = false; };
     let s = null; try { const j = JSON.parse(b64urlD(v.split('connect=')[1].trim())); if (j.owner && j.repo && j.token) s = { owner: j.owner, repo: j.repo, token: j.token }; } catch (_) { }
-    if (!s) return say('That isn\u2019t the link from your Mac. In Show HQ on the Mac, click Phone sync, then Copy link for iPhone.');
+    if (!s) return say('That isn\u2019t the link from your Mac. In the PBA app on the Mac, click Phone sync, then Copy link for iPhone.');
     say('Connecting\u2026', true); await connect(s, say);
   });
   const f = $('#setupf'); if (!f) return;
@@ -730,6 +736,168 @@ function handleConnect(code) {
 }
 const macLink = () => `${location.origin}${location.pathname}#/connect=${b64urlE(JSON.stringify({ owner: SET.owner, repo: SET.repo, token: SET.token }))}`;
 
+/* ---------------- business: receipts & expenses ----------------
+   Its own file in your repo (biz.json), apart from the show. Receipt photos go to receipts/<id>.jpg in the same
+   private repo; until they upload they wait on this phone. The Mac app merges biz.json both ways (same Merge). */
+const BZCATS = [['gear', 'Equipment & gear'], ['software', 'Software & AI'], ['web', 'Domain & website'], ['studio', 'Studio build'], ['props', 'Props & set'], ['office', 'Office supplies'], ['phone', 'Phone & internet'], ['travel', 'Travel'], ['meals', 'Meals'], ['ads', 'Ads & promotion'], ['learn', 'Learning'], ['help', 'People & services'], ['fees', 'Fees & licenses'], ['other', 'Other']];
+const BZIN = [['sponsor', 'Sponsorship'], ['youtube', 'YouTube & ads'], ['client', 'Client work'], ['apps', 'App sales'], ['otherin', 'Other money in']];
+const BZDEF = 'Pastor Builds Apps', BIZ = 'biz.json', RCC = 'hq-rc';
+const KB = { doc: 'hq.biz', base: 'hq.bizbase', sha: 'hq.bizsha', sup: 'hq.bizsup', pend: 'hq.rcpend' };
+const bzNorm = d => ({ items: Array.isArray(d && d.items) ? d.items.filter(x => x && x.id) : [] });
+let BZ = bzNorm(lget(KB.doc)), BZBASE = lget(KB.base), BZSHA = lget(KB.sha), bzYear = new Date().getFullYear();
+const bzSup = new Set(lget(KB.sup, []));
+const bzPersist = () => lset(KB.doc, BZ);
+const bzToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const bzMoney = c => ((c || 0) / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const bzParse = v => { const n = parseFloat(String(v || '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : null; };
+const bzCat = x => x.kind === 'in' ? (BZIN.find(c => c[0] === x.cat) || BZIN[4]) : (BZCATS.find(c => c[0] === x.cat) || BZCATS[13]);
+const bzMonth = m => new Date(2000, m, 1).toLocaleString('en-US', { month: 'long' });
+function bzCommit(quiet) { bzPersist(); scheduleSync(); if (!quiet) render(); }
+
+/* receipt pictures on this phone */
+const rcKey = id => new Request(location.origin + '/__rc/' + encodeURIComponent(id));
+async function rcPut(id, blob) { try { const c = await caches.open(RCC); await c.put(rcKey(id), new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg' } })); return true; } catch (_) { return false; } }
+async function rcGet(x) {
+  try { const c = await caches.open(RCC), hit = await c.match(rcKey(x.id)); if (hit) return hit.blob(); } catch (_) { }
+  if (!gh || !x.rc || !x.rc.path) return null;
+  const res = await fetch(gh.base + '/contents/' + x.rc.path.split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: `Bearer ${gh.s.token}`, Accept: 'application/vnd.github.raw' } }).catch(() => null);
+  if (!res || !res.ok) return null;
+  const b = await res.blob(); rcPut(x.id, b); return b;
+}
+const RCURL = {};
+function rcLoad() {
+  $$('img[data-rc]:not([src])').forEach(async im => {
+    const id = im.dataset.rc, x = BZ.items.find(i => i.id === id); if (!x) return;
+    try { if (!RCURL[id]) { const b = await rcGet(x); if (!b) { im.replaceWith(Object.assign(document.createElement('span'), { className: 'rcmac', textContent: 'On Mac' })); return; } RCURL[id] = URL.createObjectURL(b); } im.src = RCURL[id]; } catch (_) { }
+  });
+}
+async function shrink(file) {
+  if (!/^image\//.test(file.type) || /gif/.test(file.type)) return file;
+  try {
+    const bm = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bm, 0, 0, cv.width, cv.height);
+    const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.82)); return b || file;
+  } catch (_) { return file; }
+}
+const b64bin = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(x); };
+
+/* sync biz.json + upload waiting receipts (runs inside sync()) */
+async function bizSync() {
+  const pend = lget(KB.pend, []);
+  for (const id of pend.slice()) {
+    const x = BZ.items.find(i => i.id === id);
+    try {
+      if (x && x.rc && x.rc.path) {
+        const c = await caches.open(RCC), hit = await c.match(rcKey(id));
+        if (hit) await gh.req('PUT', '/contents/' + x.rc.path, { message: 'PBA app: receipt from iPhone', content: await b64bin(await hit.blob()) }, [422]);
+      }
+      pend.splice(pend.indexOf(id), 1); lset(KB.pend, pend);
+    } catch (e) { if (e.offline) throw e; }
+  }
+  for (let tries = 0; ; tries++) {
+    const got = await gh.get(BIZ);
+    let remote = null, sha = null;
+    if (got) { if (bzSup.has(got.sha) && BZBASE) { remote = BZBASE; sha = BZSHA; } else { remote = bzNorm(JSON.parse(got.text)); sha = got.sha; } }
+    const merged = bzNorm(remote ? Merge.merge(BZBASE, BZ, remote) : BZ);
+    if (!Merge.eq(merged, BZ)) { BZ = clone(merged); bzPersist(); if (route()[0] === 'money') softRender(); }
+    if (!remote || !Merge.eq(merged, remote)) {
+      try {
+        const r = await gh.put(BIZ, JSON.stringify(merged, null, 1) + '\n', sha, 'PBA app: business from iPhone');
+        if (sha) { bzSup.add(sha); lset(KB.sup, [...bzSup].slice(-40)); }
+        BZSHA = r.content.sha;
+      } catch (e) { if ((e.status === 409 || e.status === 422) && tries < 3) { await sleep(600); continue; } throw e; }
+    } else BZSHA = sha;
+    BZBASE = clone(merged); lset(KB.base, BZBASE); lset(KB.sha, BZSHA); break;
+  }
+}
+
+/* the page */
+function vMoney() {
+  setTop('Receipts & expenses', ['More', '#/more']);
+  const ys = new Set([new Date().getFullYear()]); BZ.items.forEach(x => { const y = +String(x.date || '').slice(0, 4); if (y > 2000) ys.add(y); });
+  const years = [...ys].sort((a, b) => b - a); if (!years.includes(bzYear)) bzYear = years[0];
+  const all = BZ.items.filter(x => String(x.date || '').startsWith(String(bzYear))), outs = all.filter(x => x.kind !== 'in'), ins = all.filter(x => x.kind === 'in');
+  const sum = a => a.reduce((t, x) => t + (x.cents || 0), 0);
+  const byCat = BZCATS.map(c => ({ c, t: sum(outs.filter(x => bzCat(x)[0] === c[0])), n: outs.filter(x => bzCat(x)[0] === c[0]).length })).filter(r => r.n).sort((a, b) => b.t - a.t);
+  const max = Math.max(1, ...byCat.map(r => r.t)), tc = all.filter(x => x.confirm).length, noRc = outs.filter(x => !x.rc).length;
+  const list = all.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0));
+  const groups = {}; list.forEach(x => { const k = String(x.date || '').slice(0, 7) || 'undated'; (groups[k] = groups[k] || []).push(x); });
+  const row = x => `<li class="bzr${x.confirm ? ' tc' : ''}" data-act="bzedit" data-bz="${esc(x.id)}">
+    <span class="bzth">${x.rc ? (/pdf/.test(x.rc.type || '') ? '<span class="rcmac">PDF</span>' : `<img data-rc="${esc(x.id)}" alt="">`) : '<span class="rcno">No receipt</span>'}</span>
+    <span class="bzw"><b>${esc(x.vendor || 'No name yet')}</b><small>${esc(x.what ? x.what + ' · ' : '')}${esc(bzCat(x)[1])}</small>${x.confirm ? '<em>To confirm</em>' : ''}</span>
+    <span class="bza${x.kind === 'in' ? ' in' : ''}">${x.cents == null ? '<i>add $</i>' : (x.kind === 'in' ? '+' : '') + esc(bzMoney(x.cents))}<small>${x.date ? esc(new Date(x.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : ''}</small></span></li>`;
+  return `<h1 class="ptitle">Receipts &amp; <span class="r">expenses</span></h1><p class="psub">Snap it when you buy it. Your Mac adds it up for tax time.</p>
+  <button class="snap" data-act="bzsnap"><b>${ICON.camera}</b><span>Snap a receipt<small>Photo, screenshot or PDF</small></span></button>
+  <div class="bzlinks"><button data-act="bznew" data-kind="out">Add without a receipt</button><button data-act="bznew" data-kind="in">Add money in</button></div>
+  ${years.length > 1 ? `<div class="pills" style="margin-top:18px">${years.map(y => `<button data-act="bzyear" data-y="${y}" aria-pressed="${y === bzYear}">${y}</button>`).join('')}</div>` : ''}
+  <div class="bzstats"><div><span>Spent in ${bzYear}</span><b>${esc(bzMoney(sum(outs)))}</b></div><div><span>Money in</span><b>${esc(bzMoney(sum(ins)))}</b></div>
+    <div class="${tc ? 'warn' : ''}"><span>To confirm</span><b>${tc}</b></div><div><span>Missing receipts</span><b>${noRc}</b></div></div>
+  ${byCat.length ? `<div class="h2"><h2>By category</h2></div><div class="card bzcats">${byCat.map(r => `<div><span class="l">${esc(r.c[1])}</span><span class="v">${esc(bzMoney(r.t))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(r.t / max * 100))}%"></i></span></div>`).join('')}</div>` : ''}
+  ${list.length ? Object.keys(groups).sort().reverse().map(k => `<div class="h2"><h2>${k === 'undated' ? 'No date yet' : esc(bzMonth(+k.slice(5, 7) - 1) + ' ' + k.slice(0, 4))}</h2><span class="muted small">${esc(bzMoney(sum(groups[k].filter(x => x.kind !== 'in'))))}</span></div><ul class="bzl">${groups[k].map(row).join('')}</ul>`).join('') : `<div class="empty" style="margin-top:18px">Nothing for ${bzYear} yet. Snap your first receipt.</div>`}
+  <p class="muted small" style="margin-top:22px">Download the CSV for your accountant from the PBA app on your Mac. Not tax advice: the categories are a starting point, and your accountant makes the final call.</p>`;
+}
+AFTER.money = () => rcLoad();
+
+let bzD = null;
+function bzSnap(forId) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const small = await shrink(f), id = forId || uid(), ext = /pdf/.test(small.type) ? 'pdf' : /png/.test(small.type) ? 'png' : 'jpg';
+    await rcPut(id, small); RCURL[id] = URL.createObjectURL(small);
+    const rc = { path: `receipts/${id}.${ext}`, type: small.type || 'image/jpeg', name: f.name || 'receipt' };
+    const pend = lget(KB.pend, []); if (!pend.includes(id)) { pend.push(id); lset(KB.pend, pend); }
+    if (forId && !$('#sheet').hidden && bzD && bzD.id === forId) { bzD.rc = rc; bzForm(); return; }
+    bzOpen({ id, kind: 'out', rc, confirm: false });
+  };
+  inp.click();
+}
+function bzOpen(d) {
+  const x = d.id && BZ.items.find(i => i.id === d.id);
+  bzD = Object.assign({ id: uid(), kind: 'out', date: bzToday(), cat: d.kind === 'in' ? 'sponsor' : 'gear', biz: BZDEF, cents: null }, x ? clone(x) : {}, d);
+  bzForm();
+}
+function bzForm() {
+  const d = bzD, sh = $('#sheet'), same = !sh.hidden, isNew = !BZ.items.some(i => i.id === d.id);
+  const cats = d.kind === 'in' ? BZIN : BZCATS;
+  sh.className = 'sheet' + (same ? ' fade' : '');
+  sh.innerHTML = `<div class="eh"><button class="done" data-ed="done" style="font-weight:600">Cancel</button><div class="et" style="text-align:center"><b>${isNew ? (d.kind === 'in' ? 'Money in' : 'New expense') : 'Edit'}</b></div><button class="btn red" data-ed="save" style="min-height:38px;flex:none">Save</button></div>
+  <div class="eb bzf">
+    <div class="capk" role="group"><button data-ed="kind" data-kind="out" aria-pressed="${d.kind !== 'in'}">Money out</button><button data-ed="kind" data-kind="in" aria-pressed="${d.kind === 'in'}">Money in</button></div>
+    <div class="bzrc">${d.rc ? (/pdf/.test(d.rc.type || '') ? `<span class="rcmac big">PDF receipt</span>` : `<img data-rc="${esc(d.id)}" alt="Receipt">`) : ''}<button class="btn line" data-ed="rc">${ICON.camera} ${d.rc ? 'Retake' : 'Add receipt'}</button></div>
+    <label class="bzfl">Amount<input id="bz-amt" inputmode="decimal" placeholder="$0.00" value="${d.cents != null ? ((d.cents) / 100).toFixed(2) : ''}" class="amt"></label>
+    <label class="bzfl">${d.kind === 'in' ? 'Who paid you' : 'Who you paid'}<input id="bz-vendor" placeholder="${d.kind === 'in' ? 'Sponsor, client, YouTube…' : 'Amazon, Namecheap…'}" value="${esc(d.vendor || '')}" autocapitalize="words"></label>
+    <label class="bzfl">What it was for<input id="bz-what" placeholder="${d.kind === 'in' ? 'Episode 4 sponsor read' : 'Two tube lights'}" value="${esc(d.what || '')}"></label>
+    <div class="bzrow"><label class="bzfl">Date<input id="bz-date" type="date" value="${esc(d.date || bzToday())}"></label>
+    <label class="bzfl">${d.kind === 'in' ? 'Type' : 'Category'}<select id="bz-cat">${cats.map(c => `<option value="${c[0]}"${d.cat === c[0] ? ' selected' : ''}>${esc(c[1])}</option>`).join('')}</select></label></div>
+    <label class="bzfl">Business<input id="bz-biz" value="${esc(d.biz || BZDEF)}"></label>
+    <label class="bzfl">Note<input id="bz-note" placeholder="Anything your accountant should know" value="${esc(d.note || '')}"></label>
+    <label class="bzchk"><input type="checkbox" id="bz-conf"${d.confirm ? ' checked' : ''}> I still need to check this one</label>
+    ${!isNew ? `<button class="btn line wide" data-ed="del" style="color:#d33">Delete</button>` : ''}
+  </div>`;
+  sh.hidden = false; document.body.style.overflow = 'hidden';
+  edState = { onDone: null, on: {
+    save: () => bzSaveD(),
+    kind: b => { bzRead(); bzD.kind = b.dataset.kind; bzD.cat = bzD.kind === 'in' ? 'sponsor' : (BZCATS.some(c => c[0] === bzD.cat) ? bzD.cat : 'gear'); bzForm(); },
+    rc: () => { bzRead(); bzSnap(bzD.id); },
+    del: b => arm(b, () => { const i = BZ.items.findIndex(x => x.id === bzD.id); if (i < 0) return; const [it] = BZ.items.splice(i, 1); edState = null; closeEditor(); bzCommit(); toast('Deleted', () => { BZ.items.splice(i, 0, it); bzCommit(); }); }),
+  } };
+  rcLoad();
+  if (isNew && d.cents == null) setTimeout(() => $('#bz-amt')?.focus(), 250);
+}
+function bzRead() { const d = bzD; if (!d || !$('#bz-amt')) return; d.cents = bzParse($('#bz-amt').value); d.vendor = $('#bz-vendor').value.trim(); d.what = $('#bz-what').value.trim(); d.date = $('#bz-date').value || bzToday(); d.cat = $('#bz-cat').value; d.biz = $('#bz-biz').value.trim() || BZDEF; d.note = $('#bz-note').value.trim(); d.confirm = $('#bz-conf').checked; }
+function bzSaveD() {
+  bzRead(); const d = bzD;
+  if (d.cents == null && !d.vendor && !d.rc) { $('#bz-amt').focus(); return; }
+  const item = { id: d.id, kind: d.kind === 'in' ? 'in' : 'out', date: d.date, vendor: d.vendor || '', what: d.what || '', cents: d.cents, cat: d.cat, biz: d.biz || BZDEF, note: d.note || '', confirm: !!d.confirm || d.cents == null, at: d.at || Date.now(), by: d.by || 'jeremy' };
+  if (d.rc) item.rc = d.rc;
+  const i = BZ.items.findIndex(x => x.id === d.id); if (i >= 0) BZ.items[i] = item; else BZ.items.unshift(item);
+  bzYear = +item.date.slice(0, 4) || bzYear; bzD = null; edState = null; closeEditor(); bzCommit();
+  toast(i >= 0 ? 'Saved' : item.kind === 'in' ? 'Money in saved' : item.cents == null ? 'Saved. Add the amount later.' : 'Expense saved');
+  if (route()[0] !== 'money') location.hash = '#/money';
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener('click', ev => {
   const go = ev.target.closest('[data-go]'); if (go) { location.hash = go.dataset.go; return; }
@@ -739,6 +907,10 @@ document.addEventListener('click', ev => {
   switch (act) {
     case 'capture': openCapture(a.dataset.kind || 'idea', eid); break;
     case 'thought': openCapture('thought', eid); break;
+    case 'bzsnap': bzSnap(); break;
+    case 'bznew': bzOpen({ kind: a.dataset.kind || 'out' }); break;
+    case 'bzedit': bzOpen({ id: a.dataset.bz }); break;
+    case 'bzyear': bzYear = +a.dataset.y; render(); break;
     case 'sync': case 'syncnow': if (SET) { sync().then(() => { if (route()[0] === 'settings') render(); }); toast('Syncing…'); } else location.hash = '#/settings'; break;
     case 'beat': editBeat(eid, +a.dataset.j); break;
     case 'editfield': editEpField(eid, a.dataset.k); break;
