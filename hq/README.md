@@ -1,6 +1,6 @@
 # PBA app for iPhone (was Show HQ)
 
-The phone version of Show HQ, served at pastorwhobuildsapps.com/hq. Install it from Safari: Share, then Add to Home Screen.
+The phone version of Show HQ, served at pastorbuildsapps.com/hq. Install it from Safari: Share, then Add to Home Screen.
 
 Plain HTML, CSS and JS, no build step. The show itself never lives here: it is kept on the phone and in a private
 GitHub repo (`hq.json`), which Show HQ on the Mac merges with its own data while it is open (Phone sync).
