@@ -1,6 +1,6 @@
 {
-  "name": "Show HQ",
-  "short_name": "Show HQ",
+  "name": "PBA app",
+  "short_name": "PBA app",
   "description": "Where Pastor Builds Apps gets made.",
   "id": "/hq/",
   "start_url": "./#/today",
