@@ -131,7 +131,7 @@ def nav(current):
         f'<a href="{href}"{cur if href == current else ""}>{label}</a>'
         for href, label in NAV)
     return f"""<div class="wrap">
-<nav class="top" aria-label="Main"><a class="logo" href="/" aria-label="Pastor Builds Apps, home">{'' if current == '/' else '<img src="/pba-badge.svg" alt="" width="46" height="46">'}<span class="lockup anton">Pastor<br>Builds<br><b>Apps</b></span></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
+<nav class="top" aria-label="Main"><a class="logo" href="/" aria-label="Pastor Builds Apps, home"><img src="/pba-badge.svg" alt="Pastor Builds Apps" width="64" height="64"></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
 </div>
 """
 
@@ -223,8 +223,16 @@ SERIES_LD = {
 
 # ---------- home ----------
 def build_home():
-    marquee_items = ["Look at what AI can do", "Look at what AI can do to us", "Faith × AI", "Real builds", "Pitch an app", "Steal this build"]
-    track = "".join(f"<span>{e(t)}</span><b>✦</b>" for t in marquee_items) * 4
+    # Orange bar: the problem (white), then the show's answer (black), on a loop.
+    marquee_items = [
+        ("AI is changing everything", False),
+        ("Most people are hyped or scared", False),
+        ("Nobody shows you the real thing", False),
+        ("So a pastor builds real apps with it", True),
+        ("Look at what AI can do", True),
+        ("Then we ask what it's doing to us", True),
+    ]
+    track = "".join(f'<span class="{"fix" if fix else "gap"}">{e(t)}</span><b>✦</b>' for t, fix in marquee_items) * 4
     upcoming = [ep for ep in EPISODES][:3]
     ld = {"@context": "https://schema.org", "@graph": [
         SERIES_LD,
@@ -233,7 +241,7 @@ def build_home():
     body = head(SHOW, DESC, "/", og_alt=f"{SHOW}: {TAGLINE}", jsonld=ld) + nav("/") + f"""<main id="main">
 <div class="wrap">
 <header class="hero">
-  <div class="herologo rise d2"><img class="herobadge" src="/pba-badge.svg" alt="" width="200" height="200"><h1 class="anton">Pastor<br>Builds<br><span>Apps</span></h1></div>
+  <h1 class="anton rise d2">Pastor<br>Builds<br><span>Apps</span></h1>
   <div class="bar rise d3"><div>Look at what AI can do</div><div>Look at what AI can do to us</div></div>
   <p class="lead rise d4">Yes, that’s the whole name. A working pastor builds genuinely cool stuff with AI, right on screen. Then we talk about it: what it's good for, what it's doing to us, and where faith fits in the middle of all of it. No hype, no doom, no sermon.</p>
   <div class="ctas rise d5">
