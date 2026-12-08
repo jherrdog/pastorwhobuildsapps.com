@@ -681,7 +681,7 @@ function vSetup() {
   return `<div class="setup">${!isStandalone() ? a2hs() : ''}<img class="logo" src="icons/icon-512.png" alt=""><h1 class="ptitle">Show <span class="r">HQ</span></h1>
   <p class="psub" style="font-size:16px">Your show, on your phone. It saves to a private GitHub repo of yours and stays in step with the PBA app on your Mac. Same as Cardeck. About two minutes, once.</p>
   <div class="card" style="margin-top:6px"><span class="lbl">Easiest: set it up from your Mac</span><p style="margin:0 0 10px;font-size:15px">No GitHub sign-in on this phone. On your Mac, open the <b>PBA app</b> and click <b>Phone sync</b> at the bottom left. Follow the three steps there, then click <b>Copy link for iPhone</b>.</p>
-    <form class="form" id="linkf"><label><span>Paste that link here</span><input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://pastorwhobuildsapps.com/hq/#/connect=\u2026"></label><p class="msg" id="linkmsg" hidden></p><button class="btn red wide">Connect</button></form>
+    <form class="form" id="linkf"><label><span>Paste that link here</span><input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://pastorbuildsapps.com/hq/#/connect=\u2026"></label><p class="msg" id="linkmsg" hidden></p><button class="btn red wide">Connect</button></form>
     <p class="muted small" style="margin:10px 0 0">The paste works through your Apple ID clipboard. You can also AirDrop or text the link to yourself and open it.</p></div>
   <details style="margin-top:14px"><summary class="muted small" style="padding:6px 0">Or do it all on this phone</summary>
   <ol class="steps">

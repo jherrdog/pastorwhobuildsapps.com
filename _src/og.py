@@ -51,7 +51,7 @@ def episodes_card():
   <div class="osw" style="font-size:30px;letter-spacing:6px">Pastor Builds <span class="red">Apps</span> &middot; Season one</div>
   <div class="anton" style="font-size:112px;margin-top:26px">Real builds.<br><span class="red">Real conversations.</span></div>
 </div>
-<div class="foot"><span>pastorwhobuildsapps.com/episodes</span><b>✦</b><span>Faith &times; AI</span></div>
+<div class="foot"><span>pastorbuildsapps.com/episodes</span><b>✦</b><span>Faith &times; AI</span></div>
 """)
 
 
@@ -62,7 +62,7 @@ def pitch_card():
   <div class="osw" style="display:inline-block;background:#FF4F00;color:#1a1a1a;font-size:34px;letter-spacing:6px;padding:8px 18px">Pitch an app</div>
   <div class="anton" style="font-size:150px;margin-top:30px">You pitch it.<br><span class="red">I build it.</span></div>
 </div>
-<div class="foot"><span>pastorwhobuildsapps.com/pitch</span><b>✦</b><span>Every episode</span></div>
+<div class="foot"><span>pastorbuildsapps.com/pitch</span><b>✦</b><span>Every episode</span></div>
 """)
 
 
@@ -79,7 +79,7 @@ def ep_card(ep):
   </div>
 </div>
 <div style="position:absolute;left:76px;bottom:128px;background:#1a1a1a;color:#F5F0E6;padding:12px 20px;border-bottom:8px solid #FF4F00" class="anton"><span style="font-size:48px">{html.escape(ep['thumb'])}</span></div>
-<div class="foot"><span>Pastor Builds <b>Apps</b></span><span>pastorwhobuildsapps.com</span></div>
+<div class="foot"><span>Pastor Builds <b>Apps</b></span><span>pastorbuildsapps.com</span></div>
 """)
 
 

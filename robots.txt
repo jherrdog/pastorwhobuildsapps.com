@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /hq/
 
-Sitemap: https://pastorwhobuildsapps.com/sitemap.xml
+Sitemap: https://pastorbuildsapps.com/sitemap.xml

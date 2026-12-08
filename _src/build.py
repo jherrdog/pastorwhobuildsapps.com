@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the static site for pastorwhobuildsapps.com.
+"""Builds the static site for pastorbuildsapps.com.
 
 Run from the repo root:  python3 _src/build.py
 Then (optional) refresh social images:  python3 _src/og.py
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from episodes import ACT_BLURBS, ACTS, EPISODES  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = "https://pastorwhobuildsapps.com"
+SITE = "https://pastorbuildsapps.com"
 SHOW = "Pastor Builds Apps"
 EMAIL = "hello@pastorwhobuildsapps.com"
 YEAR = "2026"
@@ -131,7 +131,7 @@ def nav(current):
         f'<a href="{href}"{cur if href == current else ""}>{label}</a>'
         for href, label in NAV)
     return f"""<div class="wrap">
-<nav class="top" aria-label="Main"><a class="osw logo" href="/"><img src="/pba-badge.svg" alt="" width="34" height="34">Pastor Builds <b>Apps</b></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
+<nav class="top" aria-label="Main"><a class="logo" href="/" aria-label="Pastor Builds Apps, home">{'' if current == '/' else '<img src="/pba-badge.svg" alt="" width="46" height="46">'}<span class="lockup anton">Pastor<br>Builds<br><b>Apps</b></span></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
 </div>
 """
 
@@ -233,7 +233,7 @@ def build_home():
     body = head(SHOW, DESC, "/", og_alt=f"{SHOW}: {TAGLINE}", jsonld=ld) + nav("/") + f"""<main id="main">
 <div class="wrap">
 <header class="hero">
-  <h1 class="anton rise d2">Pastor<br>Builds<br><span>Apps</span></h1>
+  <div class="herologo rise d2"><img class="herobadge" src="/pba-badge.svg" alt="" width="200" height="200"><h1 class="anton">Pastor<br>Builds<br><span>Apps</span></h1></div>
   <div class="bar rise d3"><div>Look at what AI can do</div><div>Look at what AI can do to us</div></div>
   <p class="lead rise d4">Yes, that’s the whole name. A working pastor builds genuinely cool stuff with AI, right on screen. Then we talk about it: what it's good for, what it's doing to us, and where faith fits in the middle of all of it. No hype, no doom, no sermon.</p>
   <div class="ctas rise d5">
