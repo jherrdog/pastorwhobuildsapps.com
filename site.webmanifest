@@ -1,6 +1,6 @@
 {
-  "name": "The Pastor Who Builds Apps",
-  "short_name": "PWBA",
+  "name": "Pastor Builds Apps",
+  "short_name": "Pastor Builds Apps",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F5F0E6",

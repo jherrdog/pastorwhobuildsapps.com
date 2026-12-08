@@ -581,7 +581,7 @@ function vSettings() {
     : `<div class="card"><span class="lbl">Sync</span><p style="margin:0 0 12px">This phone isn’t syncing. Your ideas stay on this phone until you connect.</p><button class="btn red wide" data-act="setup">Connect to GitHub</button></div>`}
   <div class="card" style="margin-top:12px"><span class="lbl">Look</span><div class="pills" style="margin:6px 0 0;padding:0">${[['auto', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-act="theme" data-theme="${k}" aria-pressed="${theme === k}">${l}</button>`).join('')}</div></div>
   ${SET ? `<button class="btn line wide" style="margin-top:22px" data-act="disconnect">Disconnect this phone</button>` : ''}
-  <p class="muted small" style="margin-top:22px;text-align:center">Show HQ · The Pastor Who Builds Apps</p>`;
+  <p class="muted small" style="margin-top:22px;text-align:center">Show HQ · Pastor Builds Apps</p>`;
 }
 
 /* ---------------- setup ---------------- */

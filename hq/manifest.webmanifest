@@ -1,7 +1,7 @@
 {
   "name": "Show HQ",
   "short_name": "Show HQ",
-  "description": "Where The Pastor Who Builds Apps gets made.",
+  "description": "Where Pastor Builds Apps gets made.",
   "id": "/hq/",
   "start_url": "./#/today",
   "scope": "./",
