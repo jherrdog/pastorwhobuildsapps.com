@@ -81,6 +81,12 @@ body.typing .app{padding-bottom:16px}
 .hello{font:400 40px/1.02 Anton,Impact,sans-serif;text-transform:uppercase;margin:12px 0 2px}
 .hello span{color:var(--red)}
 .date{color:var(--mute);font-size:15px;margin:0 0 16px}
+.hero{display:flex;align-items:center;gap:16px;margin:4px 0 2px}
+.hero .pba{width:104px;height:104px;flex:none;border-radius:50%;box-shadow:0 8px 22px rgba(0,0,0,.14)}
+.hero .date{margin-bottom:0}
+.hero+*{margin-top:18px}
+.tb-badge{width:30px;height:30px;flex:none;border-radius:50%}
+.tb-back:not([hidden])~.tb-badge{display:none}
 .catch{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--rule);text-align:left;color:var(--mute);font-size:17px}
 .catch b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;flex:none}
 .catch b svg{width:20px;height:20px;stroke-width:2.6}
