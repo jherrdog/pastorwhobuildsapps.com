@@ -13,7 +13,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from episodes import ACT_BLURBS, ACTS, EPISODES  # noqa: E402
+from episodes import ACT_BLURBS, ACTS, EPISODES, KEYS, OLD_PATHS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://pastorbuildsapps.com"
@@ -22,7 +22,9 @@ EMAIL = "hello@pastorwhobuildsapps.com"
 YEAR = "2026"
 
 # Paste the show's links here when they exist. Empty = "Coming soon".
-YOUTUBE = "https://www.youtube.com/channel/UCw1TowLbl7eJkq-KDmk3kcw"  # channel id: survives a handle change
+YOUTUBE = "https://www.youtube.com/@PastorBuildsApps"
+YOUTUBE_ID_URL = "https://www.youtube.com/channel/UCw1TowLbl7eJkq-KDmk3kcw"  # survives a handle change
+HOST = "Jeremy Herr"
 SPOTIFY = ""
 APPLE = ""
 
@@ -80,7 +82,7 @@ def listen_buttons(yt=YOUTUBE, sp=SPOTIFY, ap=APPLE, yt_label="Watch on YouTube"
 NAV = [("/episodes/", "Episodes"), ("/pitch/", "Pitch an app"), ("/about/", "About"), ("/#contact", "Contact")]
 
 
-def head(title, desc, path, og="/og/og-default.png", og_alt=None, jsonld=None, noindex=False):
+def head(title, desc, path, og="/og/og-default.png", og_alt=None, jsonld=None, noindex=False, og_type="website"):
     full_title = title if title == SHOW else f"{title} | {SHOW}"
     url = SITE + path
     og_url = SITE + og
@@ -95,9 +97,10 @@ def head(title, desc, path, og="/og/og-default.png", og_alt=None, jsonld=None, n
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
+<meta name="author" content="{HOST}">
 {robots}<link rel="canonical" href="{url}">
 <meta name="theme-color" content="#FF4F00">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="{SHOW}">
 <meta property="og:title" content="{e(full_title)}">
 <meta property="og:description" content="{e(desc)}">
@@ -111,13 +114,13 @@ def head(title, desc, path, og="/og/og-default.png", og_alt=None, jsonld=None, n
 <meta name="twitter:title" content="{e(full_title)}">
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{og_url}">
+<meta name="twitter:image:alt" content="{e(og_alt or full_title)}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 {ld}</head>
 <body>
@@ -131,7 +134,7 @@ def nav(current):
         f'<a href="{href}"{cur if href == current else ""}>{label}</a>'
         for href, label in NAV)
     return f"""<div class="wrap">
-<nav class="top" aria-label="Main"><a class="logo" href="/" aria-label="Pastor Builds Apps, home"><img src="/pba-badge.svg" alt="Pastor Builds Apps" width="64" height="64"></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
+<nav class="top" aria-label="Main"><a class="logo" href="/" aria-label="Pastor Builds Apps, home"><img src="/pba-badge.svg" alt="" width="64" height="64"></a><div class="links">{links}<a class="btn" href="{YOUTUBE}?sub_confirmation=1" rel="noopener">Subscribe</a></div></nav>
 </div>
 """
 
@@ -196,7 +199,7 @@ def ep_card(ep, show_act=False):
     return f"""<a class="ep" href="{ep_path(ep)}">
   <div class="top"><div class="n">{ep['n']:02d}</div>{tag}</div>
   <h3>{e(ep['title'])}</h3>
-  <p>{e(ep['hook'])}</p>
+  {f'<p class="series">{e(ep["series"])}</p>' if ep.get("series") else ""}<p>{e(ep['hook'])}</p>
   <span class="more">Episode details &rarr;</span>
 </a>"""
 
@@ -216,8 +219,8 @@ SERIES_LD = {
     "url": SITE + "/",
     "image": SITE + "/cover.jpg",
     "inLanguage": "en",
-    "author": {"@type": "Person", "name": "Jeremy", "jobTitle": "Pastor"},
-    "sameAs": [YOUTUBE] + [u for u in (SPOTIFY, APPLE) if u],
+    "author": {"@type": "Person", "name": HOST, "jobTitle": "Pastor"},
+    "sameAs": [YOUTUBE, YOUTUBE_ID_URL] + [u for u in (SPOTIFY, APPLE) if u],
 }
 
 
@@ -330,7 +333,7 @@ def build_about():
 <section>
   <h2 class="anton">How an episode works</h2>
   <div class="halves">
-    <div class="half"><h3>1. Look at what AI can do</h3><p>A real build, start to finish. A whole show launched in one night, a website for the price of a domain, a commonplace-book app. You see the prompts, the bugs and the clock.</p></div>
+    <div class="half"><h3>1. Look at what AI can do</h3><p>A real build, start to finish. An episode edited by AI, a studio planned by AI, a fantasy football simulator, a screen recorder. You see the prompts, the bugs and the clock.</p></div>
     <div class="half"><h3>2. Look at what AI can do to us</h3><p>Then the fun part: the conversation. What did that just save us, and what did it cost? An honest question or two, a story, and a line of Scripture when it actually helps.</p></div>
   </div>
   <div class="box" style="margin-top:20px">
@@ -358,8 +361,8 @@ def build_about():
 
 # ---------- episodes index ----------
 def build_episodes():
-    desc = ("Season one of Pastor Builds Apps: real AI builds from my own life, from launching "
-            "this show in one night to the apps I use every day, and the conversations they start.")
+    desc = ("Season one of Pastor Builds Apps: an episode AI edited, a studio AI planned, the apps I use every day, "
+            "and a three-part series on getting paid $7,500 to build an app.")
     blocks = []
     for act in sorted(ACTS):
         eps = [ep for ep in EPISODES if ep["act"] == act]
@@ -381,7 +384,7 @@ def build_episodes():
 <header class="phead">
   <div class="kick">Season <b>one</b></div>
   <h1 class="anton">Real builds. <span>Real conversations.</span></h1>
-  <p class="lead">Every episode comes from something I actually built: the night this show launched, and the apps I use every day. Something cool you can copy, then a real conversation about what it's doing to us.</p>
+  <p class="lead">Every episode comes from something I actually built or did: the show itself, the apps I use every day, a 15-year-old friend who builds too, and the first time someone paid me to build an app. Something cool you can copy, then a real conversation about what it's doing to us.</p>
 </header>
 <section>
 {''.join(blocks)}
@@ -422,6 +425,7 @@ def build_episode(i, ep):
     if len(desc) > 300:
         desc = desc[:297].rsplit(" ", 1)[0] + "..."
     is_out = released(ep)
+    series = f'<span>&middot;</span><span>{e(ep["series"])}</span>' if ep.get("series") else ""
     status = '<span class="tag live">Out now</span>' if is_out else '<span class="tag">Coming soon</span>'
     date = ep.get("date")
     yt = ep.get("youtube", "")
@@ -471,12 +475,12 @@ def build_episode(i, ep):
             {"@type": "ListItem", "position": 3, "name": ep["title"], "item": SITE + path}]},
     ]}
     body = head(f"Ep. {ep['n']}: {ep['title']}", desc, path, og=f"/og/og-ep{n2}.png",
-                og_alt=f"Episode {ep['n']}: {ep['title']}", jsonld=ld) + nav("/episodes/") + f"""<main id="main">
+                og_alt=f"Episode {ep['n']}: {ep['title']}", jsonld=ld, og_type="article") + nav("/episodes/") + f"""<main id="main">
 <div class="wrap">
 <header class="ephead">
   <div class="epnum" aria-hidden="true">{n2}</div>
   <div>
-    <div class="meta"><a href="/episodes/">Season one</a><span>&middot;</span><span>Episode {ep['n']}</span>{status}</div>
+    <div class="meta"><a href="/episodes/">Season one</a><span>&middot;</span><span>Episode {ep['n']}</span>{series}{status}</div>
     <h1 class="anton">{e(ep['title'])}</h1>
     <div class="meta" style="margin-top:12px;color:var(--muted)">{e(ACTS[ep['act']])}</div>
   </div>
@@ -574,6 +578,21 @@ def build_404():
     write("404.html", body)
 
 
+def build_redirects():
+    """Old episode addresses forward to their new home, so links shared earlier keep working."""
+    live = {ep_path(ep) for ep in EPISODES}
+    for old, target in OLD_PATHS.items():
+        if old in live:
+            continue
+        to = ep_path(KEYS[target]) if target in KEYS else target
+        write(old.strip("/") + "/index.html", f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved | {SHOW}</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="{SITE}{to}">
+<meta http-equiv="refresh" content="0; url={to}"></head>
+<body><p>This episode moved. <a href="{to}">Go to the new page</a>.</p></body></html>
+""")
+
+
 def build_meta_files():
     urls = ["/", "/episodes/", "/pitch/", "/about/"] + [ep_path(ep) for ep in EPISODES]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -601,4 +620,5 @@ if __name__ == "__main__":
     build_pitch()
     build_404()
     build_meta_files()
+    build_redirects()
     print("Built", 5 + len(EPISODES), "pages")
