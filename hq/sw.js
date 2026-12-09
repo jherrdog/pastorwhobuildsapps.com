@@ -1,7 +1,7 @@
 /* PBA app (was Show HQ) service worker: keeps the app itself available offline.
    Your show never passes through here; it lives on the phone and in your private GitHub repo.
    App files load from the network first (so updates arrive at once) and fall back to the cache offline. */
-const CACHE = 'show-hq-v13';
+const CACHE = 'show-hq-v14';
 const FILES = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './fonts/anton.woff2', './fonts/inter.woff2', './fonts/oswald.woff2',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-64.png', './icons/pba-badge.svg'];
