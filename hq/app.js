@@ -233,7 +233,7 @@ function removeFrom(arr, id, label) { const i = arr.findIndex(x => x.id === id);
 
 /* ---------------- routing ---------------- */
 const route = () => (location.hash || '#/today').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABOF = { today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'more', files: 'more', settings: 'more', money: 'more' };
+const TABOF = { today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'canvas', files: 'more', settings: 'more', money: 'more' };
 let pendingRender = false;
 function typing() { const a = document.activeElement; return a && a.matches('input,textarea,select') && (a.closest('#view') || a.closest('#sheet')); }
 function softRender() { if (typing() || !$('#sheet').hidden) { pendingRender = true; return; } render(); }
@@ -263,13 +263,21 @@ addEventListener('hashchange', () => { const h = location.hash; render(); if (h.
 addEventListener('scroll', () => $('#top').classList.toggle('lined', scrollY > 30), { passive: true });
 
 /* ---------------- views: today ---------------- */
+const recorded = e => stageIx(e) >= 2;
+const blanks = t => (String(t || '').match(/\[[^\]]+\]/g) || []).length;
+function nextShoot() { const todo = sortedEps().filter(e => !recorded(e)); return todo.find(e => e.n !== 0) || todo[0] || null; }
 function vToday() {
   setTop('Today', null);
   const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  const eps = sortedEps(), next = eps.find(e => e.stage !== 'published');
-  const todos = S.todos.filter(t => !t.done).slice(0, 4);
-  const raw = S.concepts.filter(c => c.raw).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
+  const eps = sortedEps(), next = nextShoot(), after = next ? eps.filter(e => !recorded(e))[eps.filter(e => !recorded(e)).indexOf(next) + 1] : null;
+  const todos = S.todos.filter(t => !t.done);
+  const raw = S.concepts.filter(c => c.raw);
   const emptyShow = !S.episodes.length && !S.concepts.length;
+  const wait = [];
+  if (next && blanks(next.yours)) wait.push(`<li><a class="card tap wrow" href="#/ep/${esc(next.id)}"><small>${esc(epLabel(next))} · before you film</small><b>Fill ${blanks(next.yours)} blank${blanks(next.yours) === 1 ? '' : 's'} in Your part</b></a></li>`);
+  if (raw.length) wait.push(`<li><a class="card tap wrow" href="#/ideas"><small>Ideas</small><b>${raw.length} idea${raw.length === 1 ? '' : 's'} you dropped, ready to grow</b></a></li>`);
+  const ready = [...S.episodes.filter(e => e.stage === 'edited').map(e => `<li><a class="card tap wrow" href="#/ep/${esc(e.id)}"><small>${esc(epLabel(e))} · edited</small><b>${esc(e.title || 'Untitled')}</b><em>Ready to publish</em></a></li>`),
+    ...S.shorts.filter(x => x.status === 'filmed').map(x => `<li><a class="card tap wrow" href="#/promo"><small>Promo video · filmed</small><b>${esc(String(x.text || '').slice(0, 90))}</b><em>Ready to post</em></a></li>`)];
   return `${!isStandalone() ? a2hs() : ''}
   <div class="hero"><div>
   <h1 class="hello">${esc(hi)},<br><span>Jeremy</span></h1>
@@ -277,15 +285,16 @@ function vToday() {
   <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
   <button class="catch rc" data-act="bzsnap"><b>${ICON.camera}</b>Snap a receipt…</button>
   ${emptyShow ? `<div class="card" style="margin-top:14px"><b>Your show is on its way.</b><p class="muted small" style="margin:6px 0 0">${SET ? 'Open the PBA app on your Mac once. It sends your episodes, ideas and storyboards here, and keeps both in step from then on.' : 'This phone isn’t syncing yet. Connect it in Settings to bring your show over from the Mac.'}</p></div>` : ''}
-  ${next ? `<section class="next"><p class="nl"><span>Up next · ${esc(epLabel(next))}</span><span>${esc(STAGES[stageIx(next)][1])}</span></p>
-    <h2>${esc(next.title || 'Untitled')}</h2>${next.hook || next.build ? `<p>${esc(next.hook || next.build)}</p>` : ''}
-    <div class="bar"><i style="width:${Math.round(beatsDone(next) / BEATS.length * 100)}%"></i></div>
-    <div class="row"><a class="btn red" style="flex:1;text-decoration:none" href="#/ep/${esc(next.id)}">Open storyboard</a><span class="btn ghost" style="pointer-events:none">${beatsDone(next)} of ${BEATS.length}</span></div></section>` : ''}
-  ${eps.length ? `<div class="h2"><h2>Season one</h2><a href="#/episodes">All episodes</a></div>
-  <div class="season">${eps.map(e => `<button data-go="#/ep/${esc(e.id)}"><b>${esc(epNum(e))}</b><span class="t">${esc(e.title || 'Untitled')}</span><span class="sg s${stageIx(e)}" style="align-self:flex-start">${esc(STAGES[stageIx(e)][1])}</span>${dots(e)}</button>`).join('')}</div>` : ''}
-  <div class="h2"><h2>To-dos</h2><a href="#/todos">All</a></div>
-  ${todos.length ? `<ul class="list">${todos.map(todoLi).join('')}</ul>` : `<div class="empty">Nothing on the list.</div>`}
-  ${raw.length ? `<div class="h2"><h2>Latest ideas</h2><a href="#/ideas">My ideas</a></div><ul class="list">${raw.map(rawCard).join('')}</ul>` : ''}`;
+  ${next ? `<section class="next"><p class="nl"><span>Next shoot · ${esc(epLabel(next))}</span><span>${esc(next.role || STAGES[stageIx(next)][1])}</span></p>
+    <h2>${esc(next.title || 'Untitled')}</h2>
+    <p class="meter"><span><b>${beatsDone(next)}</b> of ${BEATS.length} beats</span><span><b>${jSteps(next.id).length}</b> journey steps</span><span><b>${blanks(next.yours)}</b> blanks</span></p>
+    <div class="row"><a class="btn red" style="flex:1;text-decoration:none" href="#/ep/${esc(next.id)}">Open episode</a></div>
+    ${after ? `<p class="then">Then: <a href="#/ep/${esc(after.id)}">${esc(epLabel(after))}, ${esc(after.title || 'Untitled')}</a></p>` : ''}</section>` : ''}
+  <div class="h2"><h2>Waiting on you</h2><a href="#/todos">All to-dos</a></div>
+  <ul class="list">${wait.join('')}${todos.slice(0, 4).map(todoLi).join('')}</ul>${!wait.length && !todos.length ? `<div class="empty">Nothing waiting. Go make something.</div>` : ''}
+  ${ready.length ? `<div class="h2"><h2>Ready to post</h2></div><ul class="list">${ready.join('')}</ul>` : ''}
+  ${eps.length ? `<div class="h2"><h2>The season</h2><a href="#/episodes">All episodes</a></div>
+  <div class="season">${eps.map(e => `<button data-go="#/ep/${esc(e.id)}"><b>${esc(epNum(e))}</b><span class="t">${esc(e.title || 'Untitled')}</span><span class="sg s${stageIx(e)}" style="align-self:flex-start">${esc(STAGES[stageIx(e)][1])}</span>${dots(e)}</button>`).join('')}</div>` : ''}`;
 }
 const a2hs = () => `<div class="a2hs">${ICON.share}<span><b>Make it an app.</b> Tap Share, then <b>Add to Home Screen</b>. It opens full screen, already connected.</span></div>`;
 const todoLi = t => `<li class="card todo${t.done ? ' done' : ''}" data-tid="${esc(t.id)}"><button class="chk" data-act="tick" aria-label="${t.done ? 'Mark not done' : 'Mark done'}">${ICON.check}</button><textarea class="tx" rows="1" data-todo="${esc(t.id)}" aria-label="To-do">${esc(t.text)}</textarea><button class="ib" data-act="deltodo" aria-label="Delete">${ICON.x}</button></li>`;
@@ -295,18 +304,20 @@ const rawCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div class="
   <p class="tx tap" data-act="editraw">${esc(c.text)}</p>
   <div class="act"><button class="ib" data-act="delconcept" aria-label="Delete">${ICON.trash}</button><button class="btn line" data-act="editraw">Edit</button><button class="btn red" data-act="promote">Add to the run</button></div></li>`;
 function vIdeas() {
-  setTop('My ideas', null);
+  setTop('Ideas', null);
   const raw = S.concepts.filter(c => c.raw).sort((a, b) => (b.at || 0) - (a.at || 0));
   const mineConcepts = S.concepts.filter(c => !c.raw && isMine(c));
   const inRun = sortedEps().filter(isMine);
   const later = S.concepts.filter(c => !c.raw && c.by === 'claude');
-  return `<h1 class="ptitle">My <span class="r">ideas</span></h1><p class="psub">Everything you drop in, in your own words. When one’s ready, add it to the run.</p>
+  return `<h1 class="ptitle">Id<span class="r">eas</span></h1><p class="psub">Yours first, in your own words. Claude’s are further down, kept apart.</p>
   <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
-  <div class="h2"><h2>Waiting</h2><span class="muted small">${raw.length + mineConcepts.length}</span></div>
+  <div class="h2"><h2>Yours</h2><span class="muted small">${raw.length + mineConcepts.length}</span></div>
   ${raw.length + mineConcepts.length ? `<ul class="list">${raw.map(rawCard).join('')}${mineConcepts.map(conceptCard).join('')}</ul>` : `<div class="empty">Nothing waiting. Tap the orange + any time something happens.</div>`}
   <div class="h2"><h2>In the run</h2><a href="#/episodes">Episodes</a></div>
   ${inRun.length ? `<ul class="list">${inRun.map(e => `<li><a class="card idea tap" style="text-decoration:none" href="#/ep/${esc(e.id)}"><div class="meta"><span class="where">${esc(epLabel(e))}${e.role ? ' · ' + esc(e.role) : ''}</span><span class="when">${dots(e)}</span></div><h3>${esc(e.title || 'Untitled')}</h3>${e.said ? `<p class="said">“${esc(e.said)}”<small>You, ${esc(e.saidAt || '')}</small></p>` : ''}</a></li>`).join('')}</ul>` : `<div class="empty">None yet.</div>`}
-  ${later.length ? `<a class="card tap cilink" href="#/claude"><span><b>Claude ideas</b><small>${later.length} episode${later.length === 1 ? '' : 's'} Claude pitched from your real work. Kept apart from yours.</small></span>${ICON.right}</a>` : ''}`;
+  ${(() => { const fresh = later.filter(c => c.ci).sort((a, b) => (b.at || 0) - (a.at || 0)); return later.length ? `<section class="cllane"><div class="h2" style="margin-top:0"><h2>Claude’s</h2><a href="#/claude">See all</a></div><p class="muted small" style="margin:-4px 0 10px">Pitches from your real work. Never counted as yours until you move one over.</p>
+    <ul class="list">${fresh.map(c => `<li class="card ci" data-cid="${esc(c.id)}"><div class="meta"><span class="pill cl">Claude’s pitch</span></div><h3>${esc(c.title || 'Untitled')}</h3>${c.blurb ? `<p class="muted small" style="margin:0">${esc(c.blurb)}</p>` : ''}<div class="act"><a class="btn line" style="text-decoration:none" href="#/claude">Open</a><button class="btn" data-act="cimove">Move to My ideas</button></div></li>`).join('')}</ul>
+    ${later.length > fresh.length ? `<a class="card tap cilink" href="#/claude"><span><b>Older Claude ideas</b><small>${later.length - fresh.length} more</small></span>${ICON.right}</a>` : ''}</section>` : ''; })()}`;
 }
 const conceptCard = c => `<li class="card idea" data-cid="${esc(c.id)}"><div class="meta">${isMine(c) ? '<span class="pill me">Your idea</span>' : '<span class="pill cl">Claude’s idea</span>'}${c.from === 'claude' ? '<span class="when">From Claude ideas</span>' : ''}</div><h3>${esc(c.title || 'Untitled')}</h3>${c.blurb || c.hook ? `<p class="muted small" style="margin:0">${esc(c.blurb || c.hook)}</p>` : ''}<div class="act"><button class="btn red" data-act="promote">Add to the run</button></div></li>`;
 
@@ -416,7 +427,13 @@ function vStory(r) {
     <p class="fp${filled(e, b.k) ? '' : ' ph'}">${esc(filled(e, b.k) ? e[b.k] : (b.k === 'close' && nx ? `Where to find the show. Tease next time: ${nx.title || epLabel(nx)}.` : b.p))}</p>${b.k2 && filled(e, b.k2) ? `<p class="os"><b>On screen:</b> ${esc(e[b.k2])}</p>` : ''}</button></li>`).join('')}</ol>
   <div class="h2"><h2>From your canvas</h2><a href="#/canvas">Canvas</a></div>
   ${notes.length ? `<div class="list">${notes.map(n => `<div class="cvn${n.by === 'claude' ? ' cl' : ''}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}</small>${esc(n.text)}</div>`).join('')}</div>` : `<p class="muted small" style="margin:0 0 10px">No thoughts linked to this episode yet.</p>`}
-  <button class="btn line wide" style="margin-top:10px" data-act="thought">${ICON.plus} Add a thought</button>
+  <button class="btn line wide" style="margin-top:10px" data-act="thought">${ICON.plus} Add to this episode</button>
+  <div class="h2"><h2>Upload kit</h2></div>
+  <ul class="menu">${KIT.map(([k, l, p]) => `<li><button data-act="kit" data-k="${k}"><span class="tx">${esc(l)}<small>${esc(e.kit && filled(e.kit, k) ? String(e.kit[k]).slice(0, 90) : p)}</small></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></li>`).join('')}</ul>
+  ${e.kit && e.kit.draft ? `<p class="muted small" style="margin:6px 2px 0">Claude drafted parts of this on the Mac. Change anything.</p>` : ''}
+  <div class="h2"><h2>Promo videos</h2><a href="#/promo">All</a></div>
+  ${(() => { const sh = S.shorts.filter(x => x.ref === e.id); return sh.length ? `<ul class="list">${sh.map(x => `<li class="card sh" data-shid="${esc(x.id)}"><p class="tap" style="margin:0;white-space:pre-wrap" data-act="editshort">${esc(x.text)}</p><span class="seg" role="group" aria-label="Status" style="margin-top:8px">${SHST.map(([k, lab], i) => `<button data-act="shst" data-st="${k}" class="${i === 2 ? 'pub' : ''}" aria-pressed="${(x.status || 'idea') === k}">${lab}</button>`).join('')}</span></li>`).join('')}</ul>` : `<p class="muted small" style="margin:0 0 10px">No promo scripts for this one yet.</p>`; })()}
+  <button class="btn line wide" style="margin-top:10px" data-act="capture" data-kind="promo">${ICON.plus} Promo script for this episode</button>
   <div class="h2"><h2>All details</h2></div>
   <ul class="menu">${DETAILS.map(([k, l, p]) => `<li><button data-act="editfield" data-k="${k}"><span class="tx">${esc(l)}<small>${esc(filled(e, k) ? String(e[k]).slice(0, 90) : p)}</small></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></li>`).join('')}</ul>
   <div class="sbnav">${prev ? `<a class="btn line" style="text-decoration:none" href="#/ep/${esc(prev.id)}">${ICON.left} ${esc(epLabel(prev))}</a>` : '<span></span>'}${nx ? `<a class="btn line" style="text-decoration:none" href="#/ep/${esc(nx.id)}">${esc(epLabel(nx))} ${ICON.right}</a>` : ''}</div>`;
@@ -514,6 +531,15 @@ function editBeat(id, j) {
     prev: j > 0 ? () => editBeat(id, j - 1) : null, next: j < BEATS.length - 1 ? () => editBeat(id, j + 1) : null,
   });
 }
+const KIT = [['title', 'YouTube title', 'The title viewers see'], ['desc', 'Description', 'What it’s about, in your voice'], ['chapters', 'Chapters', '0:00 Cold open'], ['tags', 'Tags', 'AI, faith, building apps']];
+function editKit(id, k) {
+  const e = ep(id); if (!e) return; const j = Math.max(0, KIT.findIndex(x => x[0] === k)), [key, title, ph] = KIT[j];
+  openEditor({ small: epLabel(e) + ' · Upload kit', title, value: (e.kit && e.kit[key]) || '', placeholder: ph,
+    extra: `<button class="ib" data-ed="copy" aria-label="Copy">${ICON.copy}</button>`,
+    on: { copy: () => { const v = e.kit && e.kit[key]; if (v) navigator.clipboard?.writeText(v).then(() => toast('Copied'), () => toast('Couldn’t copy')); } },
+    onInput: v => { const x = ep(id); if (!x) return; x.kit = x.kit || {}; x.kit[key] = v; commit(true); },
+    prev: j > 0 ? () => editKit(id, KIT[j - 1][0]) : null, next: j < KIT.length - 1 ? () => editKit(id, KIT[j + 1][0]) : null });
+}
 function editEpField(id, k) {
   const e = ep(id); if (!e) return;
   const d = DETAILS.find(x => x[0] === k);
@@ -530,7 +556,7 @@ function editShort(id) {
 }
 
 /* ---------------- capture ---------------- */
-const KINDS = [['idea', 'Episode idea', 'Goes on My ideas, in your exact words.'], ['promo', 'Promo script', 'A short marketing video script. Goes on Promo videos.'], ['thought', 'Thought', 'A loose thought. Goes on your canvas.'], ['todo', 'To-do', 'Goes on your to-do list.']];
+const KINDS = [['idea', 'Episode idea', 'Goes on My ideas, in your exact words.'], ['promo', 'Promo script', 'A short marketing video script. Goes on Promo videos.'], ['thought', 'Thought', 'Goes on your canvas. Link it to an episode below.'], ['todo', 'To-do', 'Goes on your to-do list.']];
 let capKind = 'idea', capRef = '';
 function openCapture(kind, ref) {
   if (kind) capKind = kind; capRef = ref || '';
@@ -555,7 +581,7 @@ function saveCapture(text) {
   const v = String(text || '').trim(); if (!v) { $('#edmain')?.focus(); return; }
   const now = Date.now(); let msg = '', go = null;
   if (capKind === 'idea') { S.concepts.unshift({ id: uid(), raw: true, by: 'jeremy', text: v, at: now }); msg = 'Saved to My ideas'; }
-  else if (capKind === 'promo') { S.shorts.unshift({ id: 'sh-' + uid(), by: 'jeremy', text: v, at: now, status: 'idea' }); msg = 'Saved to Promo videos'; }
+  else if (capKind === 'promo') { S.shorts.unshift({ id: 'sh-' + uid(), by: 'jeremy', text: v, at: now, status: 'idea', ...(capRef && ep(capRef) ? { ref: capRef } : {}) }); msg = capRef && ep(capRef) ? 'Promo script saved for ' + epLabel(ep(capRef)) : 'Saved to Promo videos'; }
   else if (capKind === 'todo') { S.todos.unshift({ id: 't-' + uid(), text: v, done: false }); msg = 'Added to your to-dos'; }
   else { const ref = $('#capref')?.value || capRef; S.canvas.notes.push({ id: 'n-' + uid(), by: 'jeremy', text: v, at: now, ...newNoteXY(), ...(ref ? { ref } : {}) }); msg = ref ? 'Saved to your canvas, linked to ' + epLabel(ep(ref) || { n: 1 }) : 'Saved to your canvas'; }
   edState = null; closeEditor(); commit(); toast(msg);
@@ -612,25 +638,106 @@ function vTodos() {
 AFTER.todos = () => { $$('.todo .tx').forEach(grow); $('#addtodo').addEventListener('submit', ev => { ev.preventDefault(); const i = $('input', ev.target), v = i.value.trim(); if (!v) return; S.todos.push({ id: 't-' + uid(), text: v, done: false }); i.value = ''; commit(); $('#addtodo input')?.focus(); }); };
 AFTER.today = () => $$('.todo .tx').forEach(grow);
 
-/* ---------------- views: canvas ---------------- */
+/* ---------------- views: canvas (board you create on, same data as the Mac) ---------------- */
+let CVM = lget('hq.cvmode', 'board');
+const CVV = Object.assign({ x: 16, y: 16, z: 0.8 }, lget('hq.cvview', {}) || {});
+const cvIn = (n, g) => { const cx = (+n.x || 0) + 120, cy = (+n.y || 0) + 40; return cx >= g.x && cx <= g.x + g.w && cy >= g.y && cy <= g.y + g.h; };
 function vCanvas() {
-  setTop('Canvas', ['More', '#/more']);
-  const c = S.canvas, used = new Set();
-  const cvIn = (n, g) => { const cx = (+n.x || 0) + 120, cy = (+n.y || 0) + 40; return cx >= g.x && cx <= g.x + g.w && cy >= g.y && cy <= g.y + g.h; };
-  const blocks = c.groups.map(g => { const ns = c.notes.filter(n => !used.has(n.id) && cvIn(n, g)); ns.forEach(n => used.add(n.id)); return [g.name, ns]; });
-  const rest = c.notes.filter(n => !used.has(n.id)); if (rest.length) blocks.push(['Not grouped yet', rest]);
-  const note = n => { const e = n.ref && ep(n.ref); return `<button class="cvn${n.by === 'claude' ? ' cl' : ''}" data-act="editnote" data-nid="${esc(n.id)}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</small>${esc(n.text)}${e ? `<span class="ref">→ ${esc(epLabel(e))}: ${esc(e.title || '')}</span>` : ''}</button>`; };
-  return `<h1 class="ptitle">Can<span class="r">vas</span></h1><p class="psub">Your loose thoughts, sorted into groups. Arrange them on the Mac; add and edit them here.</p>
-  <button class="catch" data-act="capture" data-kind="thought"><b>${ICON.plus}</b>Add a thought…</button>
-  ${blocks.length ? blocks.map(([t, ns]) => `<div class="cvg"><h3>${esc(t)}</h3>${ns.map(note).join('') || '<p class="muted small">Empty group</p>'}</div>`).join('') : `<div class="empty" style="margin-top:14px">Your canvas is empty.</div>`}`;
+  setTop('Canvas', null);
+  const c = S.canvas;
+  const toggle = `<div class="cvtop"><span class="seg" role="group" aria-label="View"><button data-act="cvmode" data-m="board" aria-pressed="${CVM === 'board'}">Board</button><button data-act="cvmode" data-m="list" aria-pressed="${CVM === 'list'}">List</button></span>${CVM === 'board' ? `<button class="btn line" data-act="cvfit">Fit</button><button class="btn red" data-act="cvnew">${ICON.plus} Card</button>` : ''}</div>`;
+  if (CVM === 'list') {
+    const used = new Set();
+    const blocks = c.groups.map(g => { const ns = c.notes.filter(n => !used.has(n.id) && cvIn(n, g)); ns.forEach(n => used.add(n.id)); return [g.name, ns]; });
+    const rest = c.notes.filter(n => !used.has(n.id)); if (rest.length) blocks.push(['Not grouped yet', rest]);
+    const note = n => { const e = n.ref && ep(n.ref); return `<button class="cvn${n.by === 'claude' ? ' cl' : ''}" data-act="editnote" data-nid="${esc(n.id)}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</small>${esc(n.text)}${Array.isArray(n.img) && n.img.length ? '<span class="ref">Picture (open it on your Mac)</span>' : ''}${e ? `<span class="ref">→ ${esc(epLabel(e))}: ${esc(e.title || '')}</span>` : ''}</button>`; };
+    return `<h1 class="ptitle">Can<span class="r">vas</span></h1>${toggle}
+    <button class="catch" data-act="capture" data-kind="thought"><b>${ICON.plus}</b>Add a thought…</button>
+    ${blocks.length ? blocks.map(([t, ns]) => `<div class="cvg"><h3>${esc(t)}</h3>${ns.map(note).join('') || '<p class="muted small">Empty group</p>'}</div>`).join('') : `<div class="empty" style="margin-top:14px">Your canvas is empty.</div>`}`;
+  }
+  const frames = c.groups.map(g => `<div class="bxf" data-bf="${esc(g.id)}" style="left:${+g.x || 0}px;top:${+g.y || 0}px;width:${+g.w || 400}px;height:${+g.h || 300}px"><b>${esc(g.name || '')}</b></div>`).join('');
+  const cards = c.notes.map(n => { const e = n.ref && ep(n.ref); const pic = Array.isArray(n.img) && n.img.length;
+    return `<div class="bxc ${n.by === 'claude' ? 'cl' : 'me'}" data-bx="${esc(n.id)}" style="left:${+n.x || 0}px;top:${+n.y || 0}px;width:${+n.w || 240}px">${pic ? '<span class="bxpic">Picture · on your Mac</span>' : ''}<p>${esc(n.text || '')}</p><div class="bxm"><span>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</span>${e ? `<span class="bxchip">→ ${esc(epLabel(e))}</span>` : ''}</div><span class="bxdot" aria-hidden="true"></span></div>`; }).join('');
+  return `${toggle}<div class="bx" id="bx"><div class="bxl" id="bxl"><svg class="bxsvg" id="bxsvg"></svg>${frames}${cards}</div>
+  ${c.notes.length ? '' : `<div class="bxempty"><b>Your canvas</b><p>Double-tap anywhere to write. Drag the dot on a card to connect it to another.</p></div>`}<div class="bxtmp" id="bxtmp"></div></div>
+  <p class="bxhint">Double-tap to add · drag a card · drag its dot to connect · pinch to zoom · tap to edit</p>`;
 }
-function editNote(id) {
+function bxT() { const l = $('#bxl'), b = $('#bx'); if (l) l.style.transform = `translate(${CVV.x}px,${CVV.y}px) scale(${CVV.z})`; if (b) { b.style.backgroundPosition = `${CVV.x}px ${CVV.y}px`; b.style.backgroundSize = `${22 * CVV.z}px ${22 * CVV.z}px`; } }
+function bxLines() {
+  const svg = $('#bxsvg'); if (!svg) return;
+  const ctr = id => { const el = $(`.bxc[data-bx="${CSS.escape(id)}"]`); return el ? [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2] : null; };
+  svg.innerHTML = S.canvas.links.map((l, i) => { const a = ctr(l.a), b = ctr(l.b); if (!a || !b) return ''; const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - Math.min(60, Math.abs(a[0] - b[0]) / 6); return `<path data-bli="${i}" d="M${a[0]},${a[1]} Q${mx},${my} ${b[0]},${b[1]}"/>`; }).join('');
+}
+function bxFit() {
+  const els = $$('#bxl .bxc, #bxl .bxf'), b = $('#bx'); if (!b) return;
+  if (!els.length) { CVV.x = 16; CVV.y = 16; CVV.z = .8; bxT(); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; els.forEach(el => { x0 = Math.min(x0, el.offsetLeft); y0 = Math.min(y0, el.offsetTop); x1 = Math.max(x1, el.offsetLeft + el.offsetWidth); y1 = Math.max(y1, el.offsetTop + el.offsetHeight); });
+  const W = b.clientWidth, H = b.clientHeight, z = Math.min(1.1, Math.max(.2, Math.min((W - 24) / (x1 - x0), (H - 24) / (y1 - y0))));
+  CVV.z = z; CVV.x = (W - (x1 - x0) * z) / 2 - x0 * z; CVV.y = (H - (y1 - y0) * z) / 2 - y0 * z; bxT(); lset('hq.cvview', CVV);
+}
+function bxNewAt(x, y) {
+  const n = { id: 'n-' + uid(), by: 'jeremy', text: '', at: Date.now(), x: Math.round(x), y: Math.round(y) };
+  S.canvas.notes.push(n); commit(true); editNote(n.id, true);
+}
+AFTER.canvas = () => {
+  const b = $('#bx'); if (!b) return;
+  const top = b.getBoundingClientRect().top; b.style.height = Math.max(320, innerHeight - top - 64 - 40 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-b')) || 0)) + 'px';
+  bxT(); requestAnimationFrame(bxLines);
+  if (!lget('hq.cvview')) setTimeout(bxFit, 30);
+  const pts = new Map(); let d = null, pinch = null, lastTap = null, moved = false;
+  const pt = (cx, cy) => { const r = b.getBoundingClientRect(); return { x: (cx - r.left - CVV.x) / CVV.z, y: (cy - r.top - CVV.y) / CVV.z }; };
+  b.addEventListener('pointerdown', ev => {
+    pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pts.size === 2) { const [p, q] = [...pts.values()]; d = null; pinch = { dist: Math.hypot(p.x - q.x, p.y - q.y), z: CVV.z, x: CVV.x, y: CVV.y, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 }; return; }
+    const card = ev.target.closest('.bxc'), dot = ev.target.closest('.bxdot'), line = ev.target.closest('#bxsvg path');
+    if (line) return;
+    const s = { sx: ev.clientX, sy: ev.clientY, moved: false, id: ev.pointerId };
+    if (dot && card) d = { ...s, type: 'link', from: card.dataset.bx };
+    else if (card) { const n = S.canvas.notes.find(x => x.id === card.dataset.bx); if (n) d = { ...s, type: 'card', n, el: card, ox: +n.x || 0, oy: +n.y || 0 }; }
+    else d = { ...s, type: 'pan', x: CVV.x, y: CVV.y };
+    ev.preventDefault();
+  });
+  b.addEventListener('pointermove', ev => {
+    if (pts.has(ev.pointerId)) pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch) { if (pts.size < 2) return; const [p, q] = [...pts.values()], dist = Math.hypot(p.x - q.x, p.y - q.y), r = b.getBoundingClientRect(); const z = Math.min(2, Math.max(.2, pinch.z * dist / pinch.dist)); const mx = pinch.mx - r.left, my = pinch.my - r.top;
+      CVV.x = mx - (mx - pinch.x) * z / pinch.z + ((p.x + q.x) / 2 - pinch.mx); CVV.y = my - (my - pinch.y) * z / pinch.z + ((p.y + q.y) / 2 - pinch.my); CVV.z = z; bxT(); return; }
+    if (!d || d.id !== ev.pointerId) return; const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+    if (!d.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+    if (!d.moved) { d.moved = true; try { b.setPointerCapture(ev.pointerId); } catch (_) { } if (d.type === 'card') { d.el.classList.add('lift'); navigator.vibrate?.(6); } }
+    if (d.type === 'pan') { CVV.x = d.x + dx; CVV.y = d.y + dy; bxT(); }
+    else if (d.type === 'card') { d.n.x = Math.round(d.ox + dx / CVV.z); d.n.y = Math.round(d.oy + dy / CVV.z); d.el.style.left = d.n.x + 'px'; d.el.style.top = d.n.y + 'px'; bxLines(); }
+    else if (d.type === 'link') { const from = $(`.bxc[data-bx="${CSS.escape(d.from)}"]`), r = b.getBoundingClientRect(); if (!from) return; const ax = (from.offsetLeft + from.offsetWidth / 2) * CVV.z + CVV.x, ay = (from.offsetTop + from.offsetHeight / 2) * CVV.z + CVV.y;
+      $('#bxtmp').innerHTML = `<svg><line x1="${ax}" y1="${ay}" x2="${ev.clientX - r.left}" y2="${ev.clientY - r.top}"/></svg>`; }
+  });
+  const up = ev => {
+    pts.delete(ev.pointerId);
+    if (pinch) { if (pts.size < 2) { pinch = null; lset('hq.cvview', CVV); } return; }
+    if (!d || d.id !== ev.pointerId) return; const x = d; d = null; moved = x.moved;
+    if (x.type === 'pan') { if (x.moved) lset('hq.cvview', CVV); return; }
+    if (x.type === 'card') { x.el.classList.remove('lift'); if (x.moved) { commit(true); const n = x.n, ox = x.ox, oy = x.oy; toast('Moved', () => { n.x = ox; n.y = oy; }); } return; }
+    if (x.type === 'link') { $('#bxtmp').innerHTML = ''; const el = document.elementFromPoint(ev.clientX, ev.clientY), to = el && el.closest && el.closest('.bxc');
+      if (to && to.dataset.bx !== x.from) { const a = x.from, bb = to.dataset.bx; if (!S.canvas.links.some(l => (l.a === a && l.b === bb) || (l.a === bb && l.b === a))) { S.canvas.links.push({ a, b: bb }); commit(true); bxLines(); toast('Connected', () => { S.canvas.links = S.canvas.links.filter(l => !(l.a === a && l.b === bb)); }); } } }
+  };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  b.addEventListener('wheel', ev => { ev.preventDefault(); if (ev.ctrlKey) { const r = b.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, z = Math.min(2, Math.max(.2, CVV.z * Math.exp(-ev.deltaY * .01))); CVV.x = mx - (mx - CVV.x) * z / CVV.z; CVV.y = my - (my - CVV.y) * z / CVV.z; CVV.z = z; } else { CVV.x -= ev.deltaX; CVV.y -= ev.deltaY; } bxT(); lset('hq.cvview', CVV); }, { passive: false });
+  b.addEventListener('click', ev => {
+    if (moved) { moved = false; return; }
+    if (ev.target.closest('.bxdot')) return;
+    const card = ev.target.closest('.bxc'); if (card) { lastTap = null; editNote(card.dataset.bx); return; }
+    if (!ev.target.closest('#bxsvg path')) { const now = Date.now(); if (lastTap && now - lastTap.t < 400 && Math.hypot(lastTap.x - ev.clientX, lastTap.y - ev.clientY) < 30) { lastTap = null; const q = pt(ev.clientX, ev.clientY); bxNewAt(q.x - 120, q.y - 30); } else lastTap = { t: now, x: ev.clientX, y: ev.clientY }; return; }
+    const p = ev.target.closest('#bxsvg path'); if (!p) return; const i = +p.dataset.bli, [it] = S.canvas.links.splice(i, 1); commit(true); bxLines(); toast('Connection removed', () => { S.canvas.links.splice(i, 0, it); }); });
+};
+
+function editNote(id, fresh) {
   const n = S.canvas.notes.find(x => x.id === id); if (!n) return;
   const opts = sortedEps().map(e => `<option value="${esc(e.id)}" ${n.ref === e.id ? 'selected' : ''}>${esc(epLabel(e) + ': ' + (e.title || 'Untitled'))}</option>`).join('');
   openEditor({ small: n.by === 'claude' ? 'Claude’s read' : 'Your thought', title: 'Canvas note', value: n.text || '', onInput: v => { const x = S.canvas.notes.find(y => y.id === id); if (x) { x.text = v; commit(true); } },
     extra: `<button class="ib" data-ed="del" aria-label="Delete note">${ICON.trash}</button>`,
     on: { del: b => arm(b, () => { const i = S.canvas.notes.findIndex(y => y.id === id); if (i >= 0) { const [it] = S.canvas.notes.splice(i, 1); const links = S.canvas.links.filter(l => l.a === id || l.b === id); S.canvas.links = S.canvas.links.filter(l => l.a !== id && l.b !== id); edState = null; closeEditor(); commit(); toast('Note deleted', () => { S.canvas.notes.splice(i, 0, it); S.canvas.links.push(...links); }); } }) } });
   $('#sheet .eb').insertAdjacentHTML('beforeend', `<div class="sub"><span class="lbl">Linked episode</span><select id="noteref"><option value="">Not linked</option>${opts}</select></div>`);
+  if (n.by !== 'claude') { $('#sheet .eb').insertAdjacentHTML('beforeend', `<button class="btn line wide" style="margin-top:12px" data-ed="mkep">${ICON.plus} Make it an episode</button>`);
+    edState.on.mkep = () => { const x = S.canvas.notes.find(y => y.id === id); const v = String(x && x.text || '').trim(); if (!v) { toast('Write something first'); return; } const e = newEpisode({ title: v.split('\n')[0].slice(0, 70), build: v, by: 'jeremy', said: v, saidAt: fmtD(x.at) }); e.slot = e.n; const prev = x.ref; x.ref = e.id; edState = null; closeEditor(); commit(); toast(epLabel(e) + ' is in the run', () => { S.episodes = S.episodes.filter(y => y.id !== e.id); if (prev) x.ref = prev; else delete x.ref; }); }; }
+  if (fresh) edState.onDone = () => { const x = S.canvas.notes.find(y => y.id === id); if (x && !String(x.text || '').trim()) { S.canvas.notes = S.canvas.notes.filter(y => y.id !== id); commit(true); } };
   $('#noteref').addEventListener('change', ev => { const x = S.canvas.notes.find(y => y.id === id); if (!x) return; if (ev.target.value) x.ref = ev.target.value; else delete x.ref; commit(true); });
 }
 
@@ -931,6 +1038,11 @@ document.addEventListener('click', ev => {
     case 'copyshort': { const x = S.shorts.find(y => y.id === shid); if (x) navigator.clipboard?.writeText(x.text).then(() => toast('Copied'), () => toast('Couldn’t copy')); break; }
     case 'prompter': { const x = S.shorts.find(y => y.id === shid); if (x) prompter(x.text); break; }
     case 'editnote': editNote(a.dataset.nid); break;
+    case 'cvmode': CVM = a.dataset.m; lset('hq.cvmode', CVM); render(); break;
+    case 'cvfit': bxFit(); break;
+    case 'cvnew': { const bx = $('#bx'); if (!bx) break; bxNewAt((bx.clientWidth / 2 - CVV.x) / CVV.z - 120, (bx.clientHeight / 2 - CVV.y) / CVV.z - 40); break; }
+    case 'kit': editKit(eid, a.dataset.k); break;
+    case 'copykit': { const e = ep(eid), v = e && e.kit && e.kit[a.dataset.k]; if (v) navigator.clipboard?.writeText(v).then(() => toast('Copied'), () => toast('Couldn’t copy')); break; }
     case 'theme': { const t = a.dataset.theme; lset('hq.theme', t); if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; render(); break; }
     case 'copylink': navigator.clipboard?.writeText(macLink()).then(() => toast('Copied. Paste it into Phone sync on your Mac.'), () => toast('Couldn’t copy')); break;
     case 'setup': lset('hq.local', null); SET = null; location.hash = '#/today'; render(); break;
