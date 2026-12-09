@@ -68,13 +68,14 @@ def pitch_card():
 
 def ep_card(ep):
     t = html.escape(ep["title"])
-    size = 118 if len(ep["title"]) <= 22 else 96 if len(ep["title"]) <= 30 else 84
+    L = len(ep["title"])
+    size = 118 if L <= 22 else 96 if L <= 30 else 84 if L <= 40 else 68
     return page(f"""
 <div class="frame"></div>
 <div style="position:absolute;top:70px;left:76px;right:76px;display:flex;gap:44px;align-items:flex-start">
   <div class="anton red" style="font-size:250px;line-height:.78">{ep['n']:02d}</div>
   <div style="flex:1;padding-top:6px">
-    <div class="osw" style="font-size:24px;letter-spacing:5px">Episode {ep['n']} &middot; Season one</div>
+    <div class="osw" style="font-size:24px;letter-spacing:5px">Episode {ep['n']} &middot; {html.escape(ep.get("series") or "Season one")}</div>
     <div class="anton" style="font-size:{size}px;margin-top:18px">{t}</div>
   </div>
 </div>

@@ -1,3 +1,6 @@
+@font-face{font-family:Anton;src:url(/assets/fonts/anton.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Oswald;src:url(/assets/fonts/oswald.woff2) format("woff2");font-weight:200 700;font-display:swap}
+@font-face{font-family:Inter;src:url(/assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--cream:#F5F0E6;--ink:#1a1a1a;--red:#FF4F00;--muted:#5b5750;--paper:rgba(255,255,255,.35)}
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip;background:var(--cream);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
@@ -10,6 +13,8 @@ a{color:inherit}
 .anton{font-family:Anton,Impact,sans-serif;text-transform:uppercase;line-height:.88;font-weight:400}
 .skip{position:absolute;left:-999px;top:0;background:var(--ink);color:var(--cream);padding:10px 14px;z-index:10}
 .skip:focus{left:12px;top:12px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.contact :focus-visible,.marquee :focus-visible{outline-color:var(--ink)}
 
 /* nav */
 nav.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;flex-wrap:wrap}
@@ -18,7 +23,7 @@ nav.top .logo img{display:block;flex:none;width:64px;height:64px;transition:tran
 nav.top .logo:hover img{transform:rotate(-8deg) scale(1.05)}
 nav.top .logo b{color:var(--red);font-weight:400}
 nav.top .links{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-nav.top .links a{font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:2px;font-size:14px;text-decoration:none;color:var(--ink)}
+nav.top .links a{padding:8px 0;font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:2px;font-size:14px;text-decoration:none;color:var(--ink)}
 nav.top .links a:not(.btn):hover,nav.top .links a[aria-current]{color:var(--red)}
 nav.top .links a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
 nav.top .links .btn{padding:10px 16px;font-size:14px}
@@ -28,7 +33,7 @@ nav.top .links .btn{padding:10px 16px;font-size:14px}
 a.btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
 .btn{--icon-bg:var(--cream)}
 .btn.solid{background:var(--ink);color:var(--cream);--icon-bg:var(--ink)}
-.btn.red{background:var(--red);border-color:var(--red);color:#fff;--icon-bg:var(--red)}
+.btn.red{background:var(--red);border-color:var(--red);color:var(--ink);--icon-bg:var(--red)}
 a.btn.red:hover{box-shadow:4px 4px 0 var(--ink)}
 .btn svg{width:20px;height:20px;flex:none}
 .btn.soon{opacity:.55;border-style:dashed;cursor:default}
@@ -94,9 +99,10 @@ a.ep:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
 .ep .n{font-family:Anton,sans-serif;font-size:48px;color:var(--red);line-height:1}
 .ep h3{font-family:Oswald,sans-serif;text-transform:uppercase;font-size:21px;margin:0;letter-spacing:1px;line-height:1.15}
 .ep p{margin:0;color:var(--muted);font-size:15px}
+.ep p.series{font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:2px;font-size:13px;color:var(--ink)}
 .ep .more{margin-top:auto;padding-top:8px;font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:2px;font-size:13px}
 .tag{display:inline-block;font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;font-size:11px;padding:4px 8px;border:2px solid var(--ink);white-space:nowrap}
-.tag.live{background:var(--red);border-color:var(--red);color:#fff}
+.tag.live{background:var(--red);border-color:var(--red);color:var(--ink)}
 .act-h{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin:56px 0 20px;padding-bottom:10px;border-bottom:3px solid var(--ink)}
 .act-h:first-of-type{margin-top:0}
 .act-h h2{font-size:clamp(30px,5vw,48px);margin:0}
@@ -129,12 +135,12 @@ a.ep:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
 .host img{width:100%;height:auto;aspect-ratio:1/1;border:3px solid var(--ink)}
 .listen{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .listen .btn{justify-content:center;padding:18px}
-.contact{background:var(--red);color:#fff;border-top:none;margin:0 -20px;padding:80px 20px}
+.contact{background:var(--red);color:var(--ink);border-top:none;margin:0 -20px;padding:80px 20px}
 .contact h2{color:#fff}
-.contact .mail{font-family:Anton,sans-serif;font-size:clamp(20px,6.2vw,64px);color:#fff;text-decoration:none;overflow-wrap:anywhere;line-height:1}
+.contact .mail{font-family:Anton,sans-serif;font-size:clamp(20px,6.2vw,64px);color:var(--ink);text-decoration:none;overflow-wrap:anywhere;line-height:1}
 .contact .mail:hover{text-decoration:underline;text-decoration-thickness:4px}
-.contact .btn{border-color:#fff;color:#fff}
-.contact .btn.solid{background:#fff;color:var(--red)}
+.contact .btn{border-color:var(--ink);color:var(--ink)}
+.contact .btn.solid{background:var(--ink);color:var(--cream)}
 .contact a.btn:hover{box-shadow:4px 4px 0 var(--ink)}
 .faq{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .faq div{border-top:3px solid var(--ink);padding-top:14px}
@@ -158,7 +164,9 @@ footer.site nav{display:flex;gap:16px;flex-wrap:wrap}
   .halves,.eps,.host,.grid2,.faq,.pn{grid-template-columns:1fr}
   .pn .next{grid-column:1}
   .hero{padding:40px 0 60px}
-  nav.top .links{gap:14px}
+  nav.top{padding:14px 0;gap:10px}
+  nav.top .logo img{width:52px;height:52px}
+  nav.top .links{gap:4px 16px}
   nav.top .links .btn{display:none}
   .ephead{grid-template-columns:1fr;gap:6px}
   .half,.dark .half{padding:26px}
@@ -176,7 +184,7 @@ footer.site nav{display:flex;gap:16px;flex-wrap:wrap}
 .pb-steps b{display:block;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:1px;font-size:20px;margin-bottom:6px}
 .pb-steps span{opacity:.85}
 .pitchband .btn{border-color:var(--cream);color:var(--cream)}
-.pitchband .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.pitchband .btn.red{background:var(--red);border-color:var(--red);color:var(--ink)}
 .pitchbox{border-left:12px solid var(--red)}
 @media (max-width:760px){.pb-steps{grid-template-columns:1fr 1fr}}
 @media (max-width:460px){.pb-steps{grid-template-columns:1fr}}
