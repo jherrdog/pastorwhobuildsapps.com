@@ -203,7 +203,7 @@ async function sync() {
     await bizSync();
     lastOk = Date.now(); lset(K.last, lastOk); setSync('ok');
     if (Date.now() - filesAt > 5 * 60e3) { filesAt = Date.now(); gh.get(FILES).then(f => { if (f) { FILESDOC = JSON.parse(f.text); lset(K.files, FILESDOC); if (route()[0] === 'files') softRender(); } }).catch(() => { });
-      gh.get(JOURNEY).then(f => { if (f) { JDOC = JSON.parse(f.text); lset(K.jrn, JDOC); if (['ep', 'claude'].includes(route()[0])) softRender(); } }).catch(() => { }); }
+      gh.get(JOURNEY).then(f => { if (f) { JDOC = JSON.parse(f.text); lset(K.jrn, JDOC); if (['ep', 'claude', 'canvas'].includes(route()[0])) softRender(); } }).catch(() => { }); }
   } catch (e) {
     setSync(e.offline ? 'off' : 'err', e);
     if (e.status === 401) toast('GitHub didn’t accept the access token. Open Settings to reconnect.');
@@ -285,6 +285,7 @@ function vToday() {
   <button class="catch" data-act="capture"><b>${ICON.plus}</b>Catch an idea…</button>
   <button class="catch rc" data-act="bzsnap"><b>${ICON.camera}</b>Snap a receipt…</button>
   ${emptyShow ? `<div class="card" style="margin-top:14px"><b>Your show is on its way.</b><p class="muted small" style="margin:6px 0 0">${SET ? 'Open the PBA app on your Mac once. It sends your episodes, ideas and storyboards here, and keeps both in step from then on.' : 'This phone isn’t syncing yet. Connect it in Settings to bring your show over from the Mac.'}</p></div>` : ''}
+  ${weekCard(next)}
   ${next ? `<section class="next"><p class="nl"><span>Next shoot · ${esc(epLabel(next))}</span><span>${esc(next.role || STAGES[stageIx(next)][1])}</span></p>
     <h2>${esc(next.title || 'Untitled')}</h2>
     <p class="meter"><span><b>${beatsDone(next)}</b> of ${BEATS.length} beats</span><span><b>${jSteps(next.id).length}</b> journey steps</span><span><b>${blanks(next.yours)}</b> blanks</span></p>
@@ -431,6 +432,7 @@ function vStory(r) {
   <div class="h2"><h2>Upload kit</h2></div>
   <ul class="menu">${KIT.map(([k, l, p]) => `<li><button data-act="kit" data-k="${k}"><span class="tx">${esc(l)}<small>${esc(e.kit && filled(e.kit, k) ? String(e.kit[k]).slice(0, 90) : p)}</small></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></li>`).join('')}</ul>
   ${e.kit && e.kit.draft ? `<p class="muted small" style="margin:6px 2px 0">Claude drafted parts of this on the Mac. Change anything.</p>` : ''}
+  <a class="btn line wide" style="margin-top:10px" href="https://studio.youtube.com/" target="_blank" rel="noopener">Open YouTube Studio</a><p class="muted small" style="margin:6px 2px 0">Copy each part from the kit above. Nothing goes public until you press Publish there. The thumbnail is made on the Mac, under Publish.</p>
   <div class="h2"><h2>Promo videos</h2><a href="#/promo">All</a></div>
   ${(() => { const sh = S.shorts.filter(x => x.ref === e.id); return sh.length ? `<ul class="list">${sh.map(x => `<li class="card sh" data-shid="${esc(x.id)}"><p class="tap" style="margin:0;white-space:pre-wrap" data-act="editshort">${esc(x.text)}</p><span class="seg" role="group" aria-label="Status" style="margin-top:8px">${SHST.map(([k, lab], i) => `<button data-act="shst" data-st="${k}" class="${i === 2 ? 'pub' : ''}" aria-pressed="${(x.status || 'idea') === k}">${lab}</button>`).join('')}</span></li>`).join('')}</ul>` : `<p class="muted small" style="margin:0 0 10px">No promo scripts for this one yet.</p>`; })()}
   <button class="btn line wide" style="margin-top:10px" data-act="capture" data-kind="promo">${ICON.plus} Promo script for this episode</button>
@@ -446,9 +448,10 @@ AFTER.claude = () => jLoad();
    private data repo. Screens load from there with your token and stay cached on the phone by their GitHub sha. */
 const jlab = t => { t = String(t || ''); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
 const jSteps = id => { const p = JDOC && JDOC.packs && JDOC.packs[id]; return p && Array.isArray(p.steps) ? p.steps : []; };
-const jImg = p => /^journey\//.test(String(p || '')) ? `<img data-jimg="${esc(p)}" alt="" class="jimg">` : '';
+const jPic = p => /^\/_blob\//.test(String(p || '')) && JDOC && JDOC.pics && JDOC.pics[p] ? JDOC.pics[p] : '';
+const jImg = p => /^journey\//.test(String(p || '')) || jPic(p) ? `<img data-jimg="${esc(p)}" alt="" class="jimg">` : '';
 function jStep(s) {
-  const w = s.status === 'waiting', sc = (Array.isArray(s.screens) ? s.screens : []).filter(p => /^journey\//.test(p)), q = Array.isArray(s.question) ? s.question : s.question ? [s.question] : [];
+  const w = s.status === 'waiting', sc = (Array.isArray(s.screens) ? s.screens : []).filter(p => /^journey\//.test(p) || jPic(p)), q = Array.isArray(s.question) ? s.question : s.question ? [s.question] : [];
   return `<li class="jst${w ? ' wait' : ''}"><div class="jh"><span class="jn">${esc(s.n || '')}</span><b>${esc(jlab(s.label || s.title))}</b>${s.date ? `<em>${esc(s.date)}</em>` : ''}${w ? '<em>Not yet</em>' : ''}</div>
   ${s.talk ? `<p class="jtalk">${esc(s.talk)}</p>` : ''}${q.length ? `<blockquote class="jq">${q.map(x => '“' + esc(x) + '”').join('<br>')}<small>What you asked</small></blockquote>` : ''}
   ${s.decision ? `<p class="jdec"><span>Action point</span>${esc(s.decision)}</p>` : ''}${sc.length ? `<div class="jsc">${sc.map(jImg).join('')}</div>` : ''}</li>`;
@@ -467,7 +470,7 @@ async function jBlob(path) {
   const sha = JDOC && JDOC.imgs && JDOC.imgs[path], key = new Request(location.origin + '/__jimg/' + (sha || encodeURIComponent(path)));
   let cache = null; try { cache = await caches.open('hq-jimg'); const hit = await cache.match(key); if (hit) return hit.blob(); } catch (_) { }
   if (!gh) return null;
-  const res = await fetch(gh.base + '/contents/' + path.split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: `Bearer ${gh.s.token}`, Accept: 'application/vnd.github.raw' } });
+  const res = await fetch(gh.base + '/contents/' + (jPic(path) || path).split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: `Bearer ${gh.s.token}`, Accept: 'application/vnd.github.raw' } });
   if (!res.ok) return null;
   const b = await res.blob();
   try { if (cache && sha) await cache.put(key, new Response(b, { headers: { 'Content-Type': b.type || 'image/jpeg' } })); } catch (_) { }
@@ -565,10 +568,10 @@ function openCapture(kind, ref) {
   let text = '';
   openEditor({
     small: 'Catch it before it’s gone', title: 'New ' + k[1].toLowerCase(), value: '', placeholder: capKind === 'promo' ? '“Are you a normal person but intrigued by AI?”…' : capKind === 'todo' ? 'The next thing to do' : 'Say it how you’d say it. Tap the mic on the keyboard to talk.',
-    extra: `<button class="btn red" data-ed="save" style="min-height:38px">Save</button>`,
+    extra: `${hasSR() ? `<button class="ib talkb" data-ed="talk" aria-label="Talk">${MIC}</button>` : ''}<button class="btn red" data-ed="save" style="min-height:38px">Save</button>`,
     help: '', onInput: v => { text = v; },
     count: k[2],
-    on: { save: () => saveCapture(text) },
+    on: { save: () => saveCapture(text), talk: () => listen(t => { const m = $('#edmain'); if (!m) return; m.value = (m.value ? m.value.replace(/\s*$/, ' ') : '') + t; m.dispatchEvent(new Event('input')); }) },
   });
   const eb = $('#sheet .eb');
   eb.insertAdjacentHTML('afterbegin', `<div class="capk" role="group" aria-label="What is it">${KINDS.map(([v, l]) => `<button data-ed="kind" data-kind="${v}" aria-pressed="${v === capKind}">${l}</button>`).join('')}</div>
@@ -645,19 +648,19 @@ const cvIn = (n, g) => { const cx = (+n.x || 0) + 120, cy = (+n.y || 0) + 40; re
 function vCanvas() {
   setTop('Canvas', null);
   const c = S.canvas;
-  const toggle = `<div class="cvtop"><span class="seg" role="group" aria-label="View"><button data-act="cvmode" data-m="board" aria-pressed="${CVM === 'board'}">Board</button><button data-act="cvmode" data-m="list" aria-pressed="${CVM === 'list'}">List</button></span>${CVM === 'board' ? `<button class="btn line" data-act="cvfit">Fit</button><button class="btn red" data-act="cvnew">${ICON.plus} Card</button>` : ''}</div>`;
+  const toggle = `<div class="cvtop"><span class="seg" role="group" aria-label="View"><button data-act="cvmode" data-m="board" aria-pressed="${CVM === 'board'}">Board</button><button data-act="cvmode" data-m="list" aria-pressed="${CVM === 'list'}">List</button></span>${CVM === 'board' ? `<button class="btn line" data-act="cvfit">Fit</button><button class="btn line" data-act="talk" aria-label="Talk">${MIC} Talk</button><button class="btn red" data-act="cvnew">${ICON.plus} Card</button>` : ''}</div>`;
   if (CVM === 'list') {
     const used = new Set();
     const blocks = c.groups.map(g => { const ns = c.notes.filter(n => !used.has(n.id) && cvIn(n, g)); ns.forEach(n => used.add(n.id)); return [g.name, ns]; });
     const rest = c.notes.filter(n => !used.has(n.id)); if (rest.length) blocks.push(['Not grouped yet', rest]);
-    const note = n => { const e = n.ref && ep(n.ref); return `<button class="cvn${n.by === 'claude' ? ' cl' : ''}" data-act="editnote" data-nid="${esc(n.id)}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</small>${esc(n.text)}${Array.isArray(n.img) && n.img.length ? '<span class="ref">Picture (open it on your Mac)</span>' : ''}${e ? `<span class="ref">→ ${esc(epLabel(e))}: ${esc(e.title || '')}</span>` : ''}</button>`; };
+    const note = n => { const e = n.ref && ep(n.ref); return `<button class="cvn${n.by === 'claude' ? ' cl' : ''}" data-act="editnote" data-nid="${esc(n.id)}"><small>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</small>${esc(n.text)}${Array.isArray(n.img) && n.img.length ? (jPic(n.img[0]) ? `<img data-jimg="${esc(n.img[0])}" alt="" class="cvim">` : '<span class="ref">Picture (open it on your Mac)</span>') : ''}${e ? `<span class="ref">→ ${esc(epLabel(e))}: ${esc(e.title || '')}</span>` : ''}</button>`; };
     return `<h1 class="ptitle">Can<span class="r">vas</span></h1>${toggle}
     <button class="catch" data-act="capture" data-kind="thought"><b>${ICON.plus}</b>Add a thought…</button>
     ${blocks.length ? blocks.map(([t, ns]) => `<div class="cvg"><h3>${esc(t)}</h3>${ns.map(note).join('') || '<p class="muted small">Empty group</p>'}</div>`).join('') : `<div class="empty" style="margin-top:14px">Your canvas is empty.</div>`}`;
   }
   const frames = c.groups.map(g => `<div class="bxf" data-bf="${esc(g.id)}" style="left:${+g.x || 0}px;top:${+g.y || 0}px;width:${+g.w || 400}px;height:${+g.h || 300}px"><b>${esc(g.name || '')}</b></div>`).join('');
   const cards = c.notes.map(n => { const e = n.ref && ep(n.ref); const pic = Array.isArray(n.img) && n.img.length;
-    return `<div class="bxc ${n.by === 'claude' ? 'cl' : 'me'}" data-bx="${esc(n.id)}" style="left:${+n.x || 0}px;top:${+n.y || 0}px;width:${+n.w || 240}px">${pic ? '<span class="bxpic">Picture · on your Mac</span>' : ''}<p>${esc(n.text || '')}</p><div class="bxm"><span>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</span>${e ? `<span class="bxchip">→ ${esc(epLabel(e))}</span>` : ''}</div><span class="bxdot" aria-hidden="true"></span></div>`; }).join('');
+    return `<div class="bxc ${n.by === 'claude' ? 'cl' : 'me'}" data-bx="${esc(n.id)}" style="left:${+n.x || 0}px;top:${+n.y || 0}px;width:${+n.w || 240}px">${pic ? (jPic(n.img[0]) ? `<img data-jimg="${esc(n.img[0])}" alt="" class="bxim" draggable="false">` : '<span class="bxpic">Picture · on your Mac</span>') : ''}<p>${esc(n.text || '')}</p><div class="bxm"><span>${n.by === 'claude' ? 'Claude’s read' : 'You'}${n.at ? ' · ' + esc(fmtD(n.at)) : ''}</span>${e ? `<span class="bxchip">→ ${esc(epLabel(e))}</span>` : ''}</div><span class="bxdot" aria-hidden="true"></span></div>`; }).join('');
   return `${toggle}<div class="bx" id="bx"><div class="bxl" id="bxl"><svg class="bxsvg" id="bxsvg"></svg>${frames}${cards}</div>
   ${c.notes.length ? '' : `<div class="bxempty"><b>Your canvas</b><p>Double-tap anywhere to write. Drag the dot on a card to connect it to another.</p></div>`}<div class="bxtmp" id="bxtmp"></div></div>
   <p class="bxhint">Double-tap to add · drag a card · drag its dot to connect · pinch to zoom · tap to edit</p>`;
@@ -682,7 +685,7 @@ function bxNewAt(x, y) {
 AFTER.canvas = () => {
   const b = $('#bx'); if (!b) return;
   const top = b.getBoundingClientRect().top; b.style.height = Math.max(320, innerHeight - top - 64 - 40 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-b')) || 0)) + 'px';
-  bxT(); requestAnimationFrame(bxLines);
+  bxT(); requestAnimationFrame(bxLines); jLoad();
   if (!lget('hq.cvview')) setTimeout(bxFit, 30);
   const pts = new Map(); let d = null, pinch = null, lastTap = null, moved = false;
   const pt = (cx, cy) => { const r = b.getBoundingClientRect(); return { x: (cx - r.left - CVV.x) / CVV.z, y: (cy - r.top - CVV.y) / CVV.z }; };
@@ -1040,6 +1043,8 @@ document.addEventListener('click', ev => {
     case 'editnote': editNote(a.dataset.nid); break;
     case 'cvmode': CVM = a.dataset.m; lset('hq.cvmode', CVM); render(); break;
     case 'cvfit': bxFit(); break;
+    case 'talk': talkToCanvas(); break;
+    case 'weekok': lset('hq.week', weekKey()); render(); break;
     case 'cvnew': { const bx = $('#bx'); if (!bx) break; bxNewAt((bx.clientWidth / 2 - CVV.x) / CVV.z - 120, (bx.clientHeight / 2 - CVV.y) / CVV.z - 40); break; }
     case 'kit': editKit(eid, a.dataset.k); break;
     case 'copykit': { const e = ep(eid), v = e && e.kit && e.kit[a.dataset.k]; if (v) navigator.clipboard?.writeText(v).then(() => toast('Copied'), () => toast('Couldn’t copy')); break; }
@@ -1065,4 +1070,46 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setSync(SET ? (lastOk ? 'ok' : 'pending') : '');
 render();
 if (SET) sync();
+/* ---------------- talk to it (iPhone speech recognition; keyboard mic if it isn't there) ---------------- */
+const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-3px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const hasSR = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+let LSN = null;
+function listen(done, fallback) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (LSN) { try { LSN.stop(); } catch (_) { } return; }
+  if (!SR) { (fallback || (() => toast('Tap the mic on your keyboard to talk')))(); return; }
+  let r; try { r = new SR(); } catch (_) { (fallback || (() => toast('Tap the mic on your keyboard to talk')))(); return; }
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+  let fin = '', live = '', failed = false;
+  const o = document.createElement('div'); o.className = 'lsn'; o.innerHTML = `<span class="ldot"></span><div><b>Listening</b><p id="lsntx">Say it the way you'd say it.</p></div><button class="btn red" id="lsnok">Done</button>`; document.body.appendChild(o);
+  $('#lsnok').onclick = () => { try { r.stop(); } catch (_) { } };
+  r.onresult = ev => { fin = ''; live = ''; for (let i = 0; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) fin += x[0].transcript; else live += x[0].transcript; } const t = $('#lsntx'); if (t) t.textContent = (fin + ' ' + live).trim() || 'Listening…'; };
+  r.onerror = ev => { if (ev.error === 'no-speech' || ev.error === 'aborted') return; failed = true; o.remove(); LSN = null; (fallback || (() => toast('Tap the mic on your keyboard to talk')))(); };
+  r.onend = () => { o.remove(); LSN = null; if (failed) return; const t = (fin + ' ' + live).trim(); if (t) done(t); else toast('Didn’t catch anything. Try again.'); };
+  try { r.start(); LSN = r; } catch (_) { o.remove(); (fallback || (() => toast('Tap the mic on your keyboard to talk')))(); }
+}
+function talkToCanvas() {
+  const bx = $('#bx'); const cx = bx ? (bx.clientWidth / 2 - CVV.x) / CVV.z - 120 : 40, cy = bx ? (bx.clientHeight / 2 - CVV.y) / CVV.z - 40 : 40;
+  listen(t => {
+    const n = { id: 'n-' + uid(), by: 'jeremy', text: t, said: t, saidAt: Date.now(), voice: 1, at: Date.now(), x: Math.round(cx + Math.random() * 40), y: Math.round(cy + Math.random() * 40) };
+    S.canvas.notes.push(n); commit(); toast('Your words are on the Canvas');
+  }, () => { bxNewAt(cx, cy); toast('Tap the mic on your keyboard and talk'); });
+}
+
+/* ---------------- this week (shows each week until you tap Got it) ---------------- */
+function weekKey() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+function weekCard(next) {
+  if (lget('hq.week') === weekKey()) return '';
+  const tr = S.episodes.find(e => e.n === 0 && !recorded(e));
+  const shoot = next ? [`${epLabel(next)}, ${next.title || 'Untitled'}`].concat(next.n === 1 && tr ? ['The trailer, same sitting'] : []) : [];
+  const post = [...S.episodes.filter(e => e.stage === 'edited').map(e => `${epLabel(e)}, ${e.title || 'Untitled'}`), ...S.shorts.filter(x => x.status === 'filmed').map(x => 'Promo: ' + String(x.text || '').slice(0, 48))];
+  const asks = []; if (next && blanks(next.yours)) asks.push(`${blanks(next.yours)} blank${blanks(next.yours) > 1 ? 's' : ''} in ${epLabel(next)}’s Your part`);
+  const open = S.todos.filter(t => !t.done); open.slice(0, 3).forEach(t => asks.push(t.text)); if (open.length > 3) asks.push(`${open.length - 3} more to-dos`);
+  const col = (h, l, empty) => `<div><small>${h}</small>${l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="muted small">${empty}</p>`}</div>`;
+  return `<section class="card week"><div class="wkh"><b>This week</b><span class="muted small">Week of ${esc(new Date(weekKey() + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' }))}</span></div>
+  ${col('Shoot', shoot, 'Nothing waiting to film')}${col('Post', post, 'Nothing ready to post yet')}${col('Open asks', asks, 'Nothing open. Go make something.')}
+  <button class="btn line" data-act="weekok">Got it</button></section>`;
+}
+
 })();
+

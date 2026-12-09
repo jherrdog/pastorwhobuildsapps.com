@@ -415,3 +415,12 @@ body.typing .toast{bottom:calc(var(--safe-b) + 14px)}
 .wrow em{font-style:normal;font-size:13px;font-weight:700;color:var(--red)}
 .cllane{margin-top:30px;padding:16px 14px;border-radius:18px;background:var(--soft)}
 .cllane .card{background:var(--card)}
+
+/* talk, pictures, this week */
+.lsn{position:fixed;left:12px;right:12px;bottom:calc(84px + var(--safe-b,0px));z-index:200;display:flex;align-items:center;gap:12px;background:#141414;color:#F4EFE6;padding:14px;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.lsn b{font-size:13px;opacity:.7}.lsn p{margin:2px 0 0;font-size:16px;line-height:1.35}.lsn>div{flex:1}
+.ldot{width:12px;height:12px;border-radius:50%;background:#FF4F00;flex:none;animation:ldp 1s infinite}@keyframes ldp{50%{opacity:.35;transform:scale(.8)}}
+.talkb{color:#FF4F00}
+.bxim{display:block;width:100%;border-radius:8px;margin:0 0 6px;pointer-events:none;-webkit-user-drag:none}
+.cvim{display:block;max-width:100%;border-radius:8px;margin:6px 0}
+.week{margin-top:14px;border:1.5px solid #141414}.week .wkh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.week small{display:block;margin-top:10px;color:var(--muted,#777);font-weight:600}.week ul{margin:4px 0 0;padding-left:18px}.week li{margin:2px 0}.week .btn{margin-top:12px}
