@@ -327,7 +327,7 @@ async function saveMine(o){
  if(db&&myId){try{await db.collection('arrivals').doc(myId).set({...o,at:Date.now()});$('#dlg').innerHTML=`<h3>You’re on the board 🎉</h3><p style="margin:0;color:var(--soft)">Thanks! Your comings and goings are up for everyone to see.</p><div class="acts"><span></span><button type="button" class="pill" id="cancel">Done</button></div>`;cur={kind:'done'};return}catch(e){}}
  const t=mineText(o);cur={kind:'sent',txt:t};
  const mail='mailto:'+JEM+'?subject='+encodeURIComponent('C&C wedding arrival: '+o.name)+'&body='+encodeURIComponent(t);
- $('#dlg').innerHTML=`<h3>Almost there!</h3><p style="margin:0;color:var(--soft)">Email this to Jeremy and he’ll put you on the board.</p><pre class="txt">${esc(t)}</pre><div class="acts"><button type="button" class="pill line" id="copy">Copy</button><a class="pill" href="${esc(mail)}" target="_blank" rel="noopener">Email it to Jeremy →</a></div><p style="margin:0;font-size:14px;color:var(--soft)">If your email doesn’t open, tap Copy and send it to ${esc(JEM)}. <button type="button" class="linkish" id="cancel">Close</button></p>`;
+ $('#dlg').innerHTML=`<h3>Almost there!</h3><p style="margin:0;color:var(--soft)">Email this to Jeremy and he’ll put you on the board.</p><pre class="txt">${esc(t)}</pre><div class="acts"><button type="button" class="pill line" id="copy">Copy</button><a class="pill" href="${esc(mail)}">Email it to Jeremy →</a></div><p style="margin:0;font-size:14px;color:var(--soft)">If your email doesn’t open, tap Copy and send it to ${esc(JEM)}. <button type="button" class="linkish" id="cancel">Close</button></p>`;
 }
 function openMain(){
  const st=S.events.filter(e=>e.star==='yes').sort((a,b)=>((a.date||'9')+(a.time||'99')).localeCompare((b.date||'9')+(b.time||'99')));if(!st.length)return;
@@ -348,7 +348,7 @@ function sendMeat(picks,other,name){
  const t=['Meat request for the Herr Family New Year’s Eve Spectacular',`From: ${name}`,other&&`Requesting: ${other}`,picks.length&&`Also: ${picks.join(', ')}`].filter(Boolean).join('\n');
  cur={kind:'sent',txt:t};
  const mail='mailto:'+JEM+'?subject='+encodeURIComponent('Meat request: '+name)+'&body='+encodeURIComponent(t);
- $('#dlg').innerHTML=`<h3>Your request is ready 🔥</h3><p style="margin:0;color:var(--soft)">Send it to Jeremy so it makes the shopping list.</p><pre class="txt">${esc(t)}</pre><div class="acts"><button type="button" class="pill line" id="copy">Copy</button><a class="pill" href="${esc(mail)}" target="_blank" rel="noopener">Email it to Jeremy →</a></div><p style="margin:0;font-size:14px;color:var(--soft)">If your email doesn’t open, tap Copy and send it to ${esc(JEM)}. <button type="button" class="linkish" id="cancel">Close</button></p>`;
+ $('#dlg').innerHTML=`<h3>Your request is ready 🔥</h3><p style="margin:0;color:var(--soft)">Send it to Jeremy so it makes the shopping list.</p><pre class="txt">${esc(t)}</pre><div class="acts"><button type="button" class="pill line" id="copy">Copy</button><a class="pill" href="${esc(mail)}">Email it to Jeremy →</a></div><p style="margin:0;font-size:14px;color:var(--soft)">If your email doesn’t open, tap Copy and send it to ${esc(JEM)}. <button type="button" class="linkish" id="cancel">Close</button></p>`;
 }
 function openText(){
  cur={kind:'sent',txt:'(631) 375-7159'};
@@ -375,7 +375,7 @@ $('#dlg').addEventListener('submit',async e=>{
 });
 $('#dlg').addEventListener('click',async e=>{
  if(e.target.id==='cancel')close();
- if(e.target.id==='copy'&&cur?.txt){navigator.clipboard.writeText(cur.txt).then(()=>{e.target.textContent='Copied ✓'},()=>{e.target.textContent='Select the text above to copy'})}
+ if(e.target.id==='copy'&&cur?.txt){const b=e.target,ok=()=>{b.textContent='Copied ✓'},alt=()=>{try{const t=document.createElement('textarea');t.value=cur.txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const r=document.execCommand('copy');t.remove();r?ok():b.textContent='Select the text above to copy'}catch(x){b.textContent='Select the text above to copy'}};(navigator.clipboard?navigator.clipboard.writeText(cur.txt).then(ok,alt):alt())}
  if(e.target.id==='del'){if(!e.target.classList.contains('sure')){e.target.classList.add('sure');e.target.textContent='Tap again to delete';return}
   try{await ref(cur.kind,cur.id).delete();close()}catch(err){status('Could not delete: '+(err.message||err))}}
 });
