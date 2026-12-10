@@ -278,7 +278,7 @@ function vToday() {
   if (raw.length) wait.push(`<li><a class="card tap wrow" href="#/ideas"><small>Ideas</small><b>${raw.length} idea${raw.length === 1 ? '' : 's'} you dropped, ready to grow</b></a></li>`);
   const ready = [...S.episodes.filter(e => e.stage === 'edited').map(e => `<li><a class="card tap wrow" href="#/ep/${esc(e.id)}"><small>${esc(epLabel(e))} · edited</small><b>${esc(e.title || 'Untitled')}</b><em>Ready to publish</em></a></li>`),
     ...S.shorts.filter(x => x.status === 'filmed').map(x => `<li><a class="card tap wrow" href="#/promo"><small>Promo video · filmed</small><b>${esc(String(x.text || '').slice(0, 90))}</b><em>Ready to post</em></a></li>`)];
-  return `${!isStandalone() ? a2hs() : ''}
+  return `${!isStandalone() ? a2hs() : ''}${!SET ? `<section class="card" style="border:2px solid var(--red,#FF4F00)"><span class="lbl">Not connected</span><p style="margin:0 0 10px">This phone isn’t getting your show yet. On your Mac: PBA app, <b>Phone sync</b>, <b>Copy link for iPhone</b>. Then tap below.</p><button class="btn red wide" data-act="pastelink">Paste link from my Mac</button></section>` : ''}
   <div class="hero"><div>
   <h1 class="hello">${esc(hi)},<br><span>Jeremy</span></h1>
   <p class="date">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p></div></div>
@@ -791,6 +791,7 @@ function vSetup() {
   return `<div class="setup">${!isStandalone() ? a2hs() : ''}<img class="logo" src="icons/icon-512.png" alt=""><h1 class="ptitle">Show <span class="r">HQ</span></h1>
   <p class="psub" style="font-size:16px">Your show, on your phone. It saves to a private GitHub repo of yours and stays in step with the PBA app on your Mac. Same as Cardeck. About two minutes, once.</p>
   <div class="card" style="margin-top:6px"><span class="lbl">Easiest: set it up from your Mac</span><p style="margin:0 0 10px;font-size:15px">No GitHub sign-in on this phone. On your Mac, open the <b>PBA app</b> and click <b>Phone sync</b> at the bottom left. Follow the three steps there, then click <b>Copy link for iPhone</b>.</p>
+    <button class="btn red wide" data-act="pastelink" style="margin-bottom:10px">Paste link from my Mac</button>
     <form class="form" id="linkf"><label><span>Paste that link here</span><input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://pastorbuildsapps.com/hq/#/connect=\u2026"></label><p class="msg" id="linkmsg" hidden></p><button class="btn red wide">Connect</button></form>
     <p class="muted small" style="margin:10px 0 0">The paste works through your Apple ID clipboard. You can also AirDrop or text the link to yourself and open it.</p></div>
   <details style="margin-top:14px"><summary class="muted small" style="padding:6px 0">Or do it all on this phone</summary>
@@ -1051,6 +1052,7 @@ document.addEventListener('click', ev => {
     case 'theme': { const t = a.dataset.theme; lset('hq.theme', t); if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; render(); break; }
     case 'copylink': navigator.clipboard?.writeText(macLink()).then(() => toast('Copied. Paste it into Phone sync on your Mac.'), () => toast('Couldn’t copy')); break;
     case 'setup': lset('hq.local', null); SET = null; location.hash = '#/today'; render(); break;
+    case 'pastelink': pasteLink(); break;
     case 'localonly': lset('hq.local', true); render(); break;
     case 'disconnect': arm(a, () => { saveSettings(null); SET = null; gh = null; lset(K.base, null); lset(K.sha, null); setSync(''); toast('This phone is disconnected. Your show is still safe on GitHub and your Mac.'); render(); }, 'Tap again to disconnect'); break;
   }
@@ -1065,8 +1067,45 @@ document.addEventListener('keydown', ev => { if (ev.target.matches('.sbtitle,[da
 /* keep the editor above the iPhone keyboard */
 if (window.visualViewport) { const fit = () => { const sh = $('#sheet'); sh.style.height = visualViewport.height + 'px'; sh.style.top = visualViewport.offsetTop + 'px'; }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit(); }
 
+/* one tap: read the link the Mac copied (Universal Clipboard) and connect */
+async function pasteLink() {
+  let v = '';
+  try { v = await navigator.clipboard.readText(); } catch (_) { }
+  let s = null; try { const j = JSON.parse(b64urlD(String(v).split('connect=')[1].trim())); if (j.owner && j.repo && j.token) s = { owner: j.owner, repo: j.repo, token: j.token }; } catch (_) { }
+  if (!s) { toast('No Mac link copied yet. On your Mac: PBA app, Phone sync, Copy link for iPhone. Then tap again.'); return; }
+  toast('Connecting…'); await connect(s);
+}
+
+/* ---------------- updates arrive by themselves ----------------
+   The app checks the website whenever you open it (and every few minutes while it's open). If any app file
+   changed, it reloads itself when you aren't typing. No re-adding, no manual reload. Your show is untouched. */
+const UPD = ['app.js', 'app.css', 'index.html', 'sw.js'];
+let updTags = null, updBusy = false;
+async function updTagsNow() {
+  const out = {};
+  for (const f of UPD) { try { const r = await fetch(f, { method: 'HEAD', cache: 'no-store' }); out[f] = r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : ''; } catch (_) { return null; } }
+  return out;
+}
+async function checkUpdate() {
+  if (updBusy || !navigator.onLine || location.protocol !== 'https:') return; updBusy = true;
+  try {
+    const now = await updTagsNow(); if (!now) return;
+    if (!updTags) { updTags = now; return; }
+    if (UPD.some(f => now[f] && updTags[f] && now[f] !== updTags[f])) {
+      try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (_) { }
+      const last = +(sessionStorage.getItem('hq.upd') || 0);
+      if (Date.now() - last < 60e3) { updTags = now; return; } // never loop
+      const go = () => { if (typing() || !$('#sheet').hidden || LSN) return false; sessionStorage.setItem('hq.upd', String(Date.now())); persist(); location.reload(); return true; };
+      if (!go()) { const t = setInterval(() => { if (go()) clearInterval(t); }, 3000); }
+    }
+  } finally { updBusy = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 5 * 60e3);
+setTimeout(checkUpdate, 1500);
+
 /* ---------------- start ---------------- */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { });
 setSync(SET ? (lastOk ? 'ok' : 'pending') : '');
 render();
 if (SET) sync();
