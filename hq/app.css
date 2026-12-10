@@ -424,3 +424,134 @@ body.typing .toast{bottom:calc(var(--safe-b) + 14px)}
 .bxim{display:block;width:100%;border-radius:8px;margin:0 0 6px;pointer-events:none;-webkit-user-drag:none}
 .cvim{display:block;max-width:100%;border-radius:8px;margin:6px 0}
 .week{margin-top:14px;border:1.5px solid #141414}.week .wkh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.week small{display:block;margin-top:10px;color:var(--muted,#777);font-weight:600}.week ul{margin:4px 0 0;padding-left:18px}.week li{margin:2px 0}.week .btn{margin-top:12px}
+
+/* ---------- Wemby Hall: a gallery, but the idea is the star ---------- */
+.wm{--wall:#16130f;--wall2:#0e0c0a;--mat:#F5F0E6;--gold:#b8955a;--gold2:#e2c48a;--tx:#F2ECE0;--tm:#a99f8e;--o:#FF4F00;
+  color:var(--tx);background:radial-gradient(1200px 520px at 50% -120px,#2a221a 0%,transparent 70%),linear-gradient(180deg,var(--wall),var(--wall2));
+  border-radius:18px;padding:44px 40px 56px;min-height:70vh;position:relative;overflow:hidden;font-family:Inter,-apple-system,system-ui,sans-serif}
+.wm::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.35));border-top:1px solid rgba(184,149,90,.18);pointer-events:none}
+.wm .serif,.wmeye,.wmsub,.wmcard,.wmsaid,.wmhd h1 b{font-family:"New York",ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+.wmhd{text-align:center;max-width:720px;margin:0 auto 40px}
+.wmeye{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold2);margin:0 0 10px}
+.wmh1{font:400 clamp(40px,6vw,68px)/1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;color:var(--tx)}
+.wmh1 b{font-weight:400;font-style:italic;color:var(--o);font-family:"New York",ui-serif,Georgia,serif;letter-spacing:-.01em}
+.wmsub{font-style:italic;color:var(--tm);font-size:17px;line-height:1.5;margin:16px auto 10px;max-width:560px}
+.wmcount{font-size:12px;color:var(--tm);letter-spacing:.14em;text-transform:uppercase;margin:0;display:inline-block;padding-top:12px;border-top:1px solid rgba(184,149,90,.35)}
+.wmwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:56px 40px;max-width:1080px;margin:0 auto}
+.wmempty{grid-column:1/-1;text-align:center;color:var(--tm);font-style:italic;padding:40px}
+
+/* a piece: light, frame, mat, then the museum card */
+.wmpiece{position:relative;display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;padding-top:26px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.wmlight{position:absolute;top:-30px;left:50%;width:120%;height:220px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,228,180,.16),transparent);pointer-events:none}
+.wmframe{display:block;width:100%;padding:12px;background:linear-gradient(145deg,#2b2117,#120d08);border-radius:4px;box-shadow:0 0 0 1px var(--gold),0 0 0 4px #1a130c,0 0 0 5px rgba(226,196,138,.55),0 26px 50px rgba(0,0,0,.6);position:relative}
+.wmmat{display:flex;flex-direction:column;gap:10px;background:var(--mat);color:#141312;padding:30px 26px 26px;min-height:210px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 2px 14px rgba(0,0,0,.12)}
+.wmkind{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--o)}
+.wmt{font:400 34px/1.02 Anton,Impact,sans-serif;margin:0;color:#141312;text-transform:uppercase;letter-spacing:.005em;outline:none}
+.wmhook{font-size:16px;line-height:1.45;color:#2c2925;margin:0;outline:none}
+.wmhook:empty::before{content:attr(data-ph);color:#9a9184}
+.wmneed{margin-top:auto;font-size:13px;color:#5f584d}.wmneed b{color:#141312}
+.wmcard{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:22px;padding:10px 16px 12px;min-width:62%;text-align:center;background:#efe7d6;color:#2a251f;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:15px}
+.wmcard em{font-size:12.5px;color:#6b6356}
+.wmno{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8a6c3a}
+.wmst{font:700 11px/1 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.1em;text-transform:uppercase;margin-top:6px;padding:5px 9px;border-radius:99px;background:#141312;color:var(--mat)}
+.wmst.s-footage{background:var(--o);color:#fff}.wmst.s-made{background:#2e7d4f;color:#fff}
+.wmpiece:hover,.wmpiece:focus-visible{transform:translateY(-4px)}
+.wmpiece:hover .wmlight{background:radial-gradient(closest-side,rgba(255,228,180,.24),transparent)}
+.wmpiece:focus-visible{outline:2px solid var(--o);outline-offset:8px}
+
+/* hang a new one */
+.wmhang{max-width:640px;margin:64px auto 0;text-align:center;position:relative;z-index:1}
+.wmhang h2,.wmsec h2{font:400 22px/1.1 Anton,Impact,sans-serif;letter-spacing:.02em;color:var(--tx);margin:0 0 6px;text-transform:uppercase}
+.wmhang>p{color:var(--tm);margin:0 0 14px;font-size:15px}
+.wm textarea,.wm input:not([type=checkbox]),.wm select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--tx);background:rgba(255,255,255,.04);border:1px solid rgba(226,196,138,.28);border-radius:10px;padding:12px 14px;resize:none}
+.wm textarea:focus,.wm input:focus,.wm select:focus{outline:2px solid var(--o);outline-offset:-1px;border-color:transparent}
+.wm ::placeholder{color:#857c6e}
+.wmrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.wmpick{display:flex;gap:10px;margin-top:14px}
+.wmbtn{font:600 15px/1 Inter,system-ui,sans-serif;background:var(--o);color:#fff;border:0;border-radius:99px;padding:12px 20px;cursor:pointer;white-space:nowrap}
+.wmbtn.line{background:transparent;color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(226,196,138,.5)}
+.wmseg{display:inline-flex;border-radius:99px;padding:3px;background:rgba(255,255,255,.06);gap:2px}
+.wmseg button{font:600 13px/1 Inter,system-ui,sans-serif;border:0;background:transparent;color:var(--tm);padding:8px 12px;border-radius:99px;cursor:pointer}
+.wmseg button[aria-pressed=true]{background:var(--mat);color:#141312}
+.wmcard .wmseg{background:rgba(0,0,0,.06);margin:4px 0}.wmcard .wmseg button{color:#6b6356}.wmcard .wmseg button[aria-pressed=true]{background:#141312;color:var(--mat)}
+
+/* the room */
+.wmroom{padding-top:26px}
+.wmback{position:relative;z-index:2;font:600 14px/1 Inter,system-ui,sans-serif;color:var(--gold2);background:none;border:0;padding:6px 0;cursor:pointer}
+.wmhero{position:relative;display:flex;flex-direction:column;align-items:center;max-width:780px;margin:18px auto 50px}
+.wmhero .wmlight{top:-60px;width:110%;height:300px;background:radial-gradient(closest-side,rgba(255,228,180,.2),transparent)}
+.wmframe.big{padding:16px}
+.wmframe.big .wmmat{padding:46px 48px 40px;min-height:0;gap:16px}
+.wmframe.big .wmt{font-size:clamp(44px,7vw,76px)}
+.wmframe.big .wmhook{font-size:20px}
+.wmscript{margin:6px 0 0;font:italic 20px/1.4 "New York",ui-serif,Georgia,serif;color:#141312;border-left:3px solid var(--o);padding-left:14px}
+.wmscript span{display:block;font:700 11px/1 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#8a6c3a;margin-bottom:6px}
+.wmcard.big{min-width:auto;padding:12px 18px 14px}
+.wmsec{max-width:780px;margin:0 auto 44px;position:relative;z-index:1}
+.wmsh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid rgba(184,149,90,.3);padding-bottom:8px;margin-bottom:14px}
+.wmsh h2{margin:0}
+.wmprog{font-size:14px;color:var(--tm)}.wmprog b{color:var(--o);font-size:18px}
+.wmnote{font-size:14px;color:var(--tm);margin:0 0 12px}
+.wmsaid{margin:0;font-size:21px;line-height:1.5;font-style:italic;color:var(--tx);padding:4px 0 0 22px;border-left:2px solid var(--gold)}
+.wmsaid cite{display:block;font:600 12px/1 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--tm);margin-top:14px}
+.wmshots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.wmshots li{display:flex;gap:16px;align-items:flex-start;background:rgba(245,240,230,.05);border:1px solid rgba(226,196,138,.16);border-radius:12px;padding:16px 18px}
+.wmshots li.done{opacity:.55}.wmshots li.done b{text-decoration:line-through;text-decoration-color:var(--o)}
+.wmshots label{position:relative;flex:none;cursor:pointer}
+.wmshots input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.wmn{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font:400 18px/1 Anton,Impact,sans-serif;color:var(--o);box-shadow:inset 0 0 0 1.5px var(--o)}
+.wmshots input:checked+.wmn{background:var(--o);color:#fff;font-size:0}.wmshots input:checked+.wmn::after{content:"✓";font:700 17px/1 Inter,system-ui,sans-serif}
+.wmshots input:focus-visible+.wmn{outline:2px solid var(--gold2);outline-offset:2px}
+.wmshots b{display:block;font-size:17px;color:var(--tx);margin:5px 0 4px}
+.wmshots p{margin:0;color:#cfc6b6;font-size:15px;line-height:1.55}
+.wmnone{color:var(--tm);font-style:italic}
+.wmadd{display:flex;gap:10px;margin-top:12px}
+.wmline{margin-bottom:14px}.wmline p{margin:0 0 6px;color:#cfc6b6;font-size:15px}
+.wmhand p{color:#d9d0c0;font-size:16px;line-height:1.6;margin:0 0 14px}.wmhand b{color:var(--tx)}
+.wmhand h3{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);margin:22px 0 10px}
+.wmmake{margin:0;padding:0 0 0 18px;color:#d9d0c0;font-size:15px;line-height:1.6}.wmmake li{margin-bottom:6px}.wmmake li::marker{color:var(--o)}
+.wmlinks{display:flex;flex-wrap:wrap;gap:10px}
+.wmlinks a{color:var(--tx);text-decoration:none;font-size:15px;padding:10px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(226,196,138,.35)}
+.wmlinks a:hover{box-shadow:inset 0 0 0 1px var(--o)}
+.wmfoot{text-align:center;max-width:780px;margin:0 auto;position:relative;z-index:1}
+.wmtxt{background:none;border:0;color:var(--tm);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.wmtxt.armed{color:var(--o)}
+
+/* work it: the idea's own canvas */
+.wmb{position:relative;height:520px;border-radius:14px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  background:#1d1914 radial-gradient(rgba(226,196,138,.14) 1px,transparent 1.3px) 0 0/22px 22px;box-shadow:inset 0 0 0 1px rgba(226,196,138,.22),inset 0 20px 60px rgba(0,0,0,.35)}
+.wmb:active{cursor:grabbing}
+.wmbl{position:absolute;left:0;top:0;transform-origin:0 0}
+.wmbs{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.wmbs line{stroke:var(--o);stroke-width:2;stroke-linecap:round;opacity:.8}
+.wmc{position:absolute;width:220px;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.45);cursor:grab;touch-action:none}
+.wmc.me{background:var(--mat);color:#141312}
+.wmc.cl{background:#2a2621;color:var(--tx);box-shadow:inset 0 0 0 1px rgba(226,196,138,.35),0 10px 24px rgba(0,0,0,.45)}
+.wmcb{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 0 12px;font:700 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a6c3a}
+.wmc.cl .wmcb{color:var(--gold2)}
+.wmcx{border:0;background:none;color:inherit;opacity:.5;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px}
+.wmcx:hover{opacity:1}
+.wmct{padding:6px 12px 14px;font-size:14.5px;line-height:1.45;outline:none;cursor:text;min-height:22px;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.wmct:empty::before{content:"Type here…";opacity:.5}
+.wmdot{position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--o);box-shadow:0 0 0 3px #1d1914;cursor:crosshair;opacity:.75}
+.wmc:hover .wmdot{opacity:1}
+.wmbz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.wmbz button{font:600 13px/1 Inter,system-ui,sans-serif;min-width:34px;height:34px;padding:0 10px;border-radius:99px;border:0;background:rgba(245,240,230,.92);color:#141312;cursor:pointer}
+.wmbz button[data-wmz=add]{background:var(--o);color:#fff}
+
+@media (max-width:760px){
+  .wm{border-radius:0;padding:30px 18px 48px;margin:0 -16px}
+  .wmwall{grid-template-columns:1fr;gap:46px}
+  .wmt{font-size:30px}
+  .wmframe.big .wmmat{padding:30px 22px 26px}
+  .wmframe.big .wmhook{font-size:17px}
+  .wmsaid{font-size:18px}
+  .wmb{height:440px}
+  .wmc{width:190px}
+  .wmpick{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){.wmpiece{transition:none}}
+
+.wmtoday{display:block;text-decoration:none;color:#F2ECE0;margin:14px 0 4px;padding:16px 18px;border-radius:16px;background:linear-gradient(180deg,#1f1912,#0e0c0a);box-shadow:inset 0 0 0 1px rgba(184,149,90,.55)}
+.wmtoday small{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e2c48a}.wmtoday b{display:block;font:400 26px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin:6px 0 2px}.wmtoday em{font-size:14px;color:#a99f8e;font-style:normal}
+.view:has(.wm){max-width:900px}

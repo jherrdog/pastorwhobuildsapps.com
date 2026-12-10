@@ -10,6 +10,212 @@ try { const t = localStorage.getItem('hq.theme'); if (t && t !== 'auto') documen
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
+/* ---------- Wemby Hall: the must-makes (shared by the PBA app on Mac and iPhone) ----------
+   An idea is "in the Hall" when it carries `hall` {at, by, title, kind:"short"|"long", hook, when,
+   shots[{id,t,how,done}], lines[{id,q,a}], make[], folder, status:"cooking"|"footage"|"made",
+   links[ids], board{cards[{id,by,text,x,y}], links[{a,b}]}}. It lives on the item itself (shorts,
+   concepts or episodes), so the three-way phone sync merges it like any other field.
+   Only Jeremy hangs things here. Needs an adapter WMH = {S(), commit(quiet), toast(msg,undo), phone,
+   go(id|null), cur(), epHref(id), shortHref, openFolder(path)|null, root}. */
+var WM = (() => {
+  const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const id8 = () => Math.random().toString(36).slice(2, 10);
+  const ST = [['cooking', 'Cooking'], ['footage', 'Footage in'], ['made', 'Made']];
+  const H = () => window.WMH;
+  const pools = S => [['shorts', S.shorts || []], ['concepts', S.concepts || []], ['episodes', S.episodes || []]];
+  function all() { const S = H().S(), out = []; pools(S).forEach(([k, a]) => a.forEach(x => { if (x && x.hall && typeof x.hall === 'object' && !x.hall.out) out.push({ k, x }); })); return out.sort((a, b) => (a.x.hall.at || 0) - (b.x.hall.at || 0)); }
+  function find(id) { const S = H().S(); for (const [k, a] of pools(S)) { const x = a.find(y => y && y.id === id); if (x) return { k, x }; } return null; }
+  const title = x => x.hall.title || x.title || String(x.text || '').split(/[.!?\n]/)[0].slice(0, 70) || 'Untitled';
+  const kindOf = (k, x) => x.hall.kind || (k === 'shorts' ? 'short' : 'long');
+  const kindL = kd => kd === 'short' ? 'Short form' : 'Long form';
+  const fmt = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+  const roman = n => { let s = '', v = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; for (const [a, r] of v) while (n >= a) { s += r; n -= a; } return s; };
+  const shotsDone = h => (h.shots || []).filter(s => s.done).length;
+  const linkName = id => { const f = find(id); if (!f) return null; const x = f.x; return f.k === 'episodes' ? (x.n === 0 ? 'Trailer' : 'Episode ' + x.n) + ': ' + (x.title || '') : f.k === 'shorts' ? (t => 'Promo video: “' + t.slice(0, 60) + (t.length > 60 ? '…' : '') + '”')(String(x.text || '').replace(/^["“”\s]+/, '')) : (x.title || 'Idea'); };
+  const linkHref = id => { const f = find(id); if (!f) return '#'; return f.k === 'episodes' ? H().epHref(id) : f.k === 'shorts' ? H().shortHref : H().ideaHref; };
+  const linked = (k, x) => [...new Set([x.ref, ...(x.hall.links || [])].filter(Boolean))].filter(i => i !== x.id && find(i));
+
+  /* ---------- the gallery ---------- */
+  function gallery() {
+    const l = all(), S = H().S();
+    const mine = pools(S).flatMap(([k, a]) => a.filter(x => x && (x.by === 'jeremy' || x.raw) && !(x.hall && !x.hall.out) && (x.title || x.text)).map(x => ({ k, x })));
+    return `<div class="wm"><header class="wmhd"><p class="wmeye">Pastor Builds Apps presents</p><h1 class="wmh1">The <b>Wemby</b> Hall</h1>
+      <p class="wmsub">“These are the must makes. … This is going to cook, but let’s keep making it better.”</p>
+      <p class="wmcount">${l.length ? `${l.length} ${l.length === 1 ? 'piece' : 'pieces'} on the wall · ${l.filter(f => f.x.hall.status === 'made').length} made` : 'The wall is ready'}</p></header>
+      <div class="wmwall">${l.map((f, i) => plate(f, i)).join('') || `<p class="wmempty">Nothing hangs here yet. Only you put ideas in the Hall.</p>`}</div>
+      <section class="wmhang"><h2>Hang a must-make</h2><p>Only you put things here. Say it the way you’d say it.</p>
+        <form data-wmform="new"><textarea rows="3" placeholder="The idea, in your words…" aria-label="The idea, in your words"></textarea>
+        <div class="wmrow"><span class="wmseg" role="group" aria-label="Form"><button type="button" data-wmkind="short" aria-pressed="true">Short form</button><button type="button" data-wmkind="long" aria-pressed="false">Long form</button></span><button class="wmbtn">Hang it</button></div></form>
+        ${mine.length ? `<form data-wmform="pick" class="wmpick"><select aria-label="One of your ideas"><option value="">Or hang one of your ideas…</option>${mine.map(({ k, x }) => `<option value="${E(x.id)}">${E(k === 'episodes' ? (x.n === 0 ? 'Trailer' : 'Ep ' + x.n) + ' · ' + (x.title || '') : k === 'shorts' ? 'Promo · ' + String(x.text || '').slice(0, 70) : 'Idea · ' + (x.title || String(x.text || '').slice(0, 70)))}</option>`).join('')}</select><button class="wmbtn line">Hang it</button></form>` : ''}
+      </section></div>`;
+  }
+  function plate({ k, x }, i) {
+    const h = x.hall, n = (h.shots || []).length, d = shotsDone(h), kd = kindOf(k, x);
+    return `<a class="wmpiece" href="#" data-wmopen="${E(x.id)}"><span class="wmlight" aria-hidden="true"></span>
+      <span class="wmframe"><span class="wmmat"><span class="wmkind">${kindL(kd)}</span><span class="wmt">${E(title(x))}</span>${h.hook ? `<span class="wmhook">${E(h.hook)}</span>` : ''}
+      ${n ? `<span class="wmneed"><b>${d}/${n}</b> shots filmed</span>` : ''}</span></span>
+      <span class="wmcard"><span class="wmno">No. ${roman(i + 1)}</span><span>${E(title(x))}</span><em>${E(kindL(kd))} · hung ${E(fmt(h.at))}</em><i class="wmst s-${E(h.status || 'cooking')}">${E((ST.find(s => s[0] === (h.status || 'cooking')) || ST[0])[1])}</i></span></a>`;
+  }
+
+  /* ---------- one piece: the room ---------- */
+  function room(id) {
+    const f = find(id); if (!f || !f.x.hall) return gallery();
+    const { k, x } = f, h = x.hall, kd = kindOf(k, x), n = (h.shots || []).length, d = shotsDone(h), i = all().findIndex(g => g.x.id === id);
+    const links = linked(k, x), st = h.status || 'cooking';
+    const folder = h.folder ? `${H().root}/Wemby Hall/${h.folder}` : '';
+    return `<div class="wm wmroom" data-wmroom="${E(id)}">
+      <button class="wmback" data-wmback>‹ The Hall</button>
+      <div class="wmhero"><span class="wmlight" aria-hidden="true"></span><div class="wmframe big"><div class="wmmat">
+        <span class="wmkind">${kindL(kd)}${i >= 0 ? ' · No. ' + roman(i + 1) : ''}</span>
+        <h1 class="wmt" contenteditable="true" spellcheck="false" data-wmed="title">${E(title(x))}</h1>
+        <p class="wmhook" contenteditable="true" data-wmed="hook" data-ph="The idea in one line">${E(h.hook || '')}</p>
+        ${x.text && k === 'shorts' ? `<p class="wmscript"><span>The line</span>“${E(x.text)}”</p>` : ''}
+      </div></div>
+      <div class="wmcard big"><span class="wmno">${E(kindL(kd))}</span><span class="wmseg" role="group" aria-label="Status">${ST.map(([s, l]) => `<button data-wmst="${s}" aria-pressed="${st === s}">${l}</button>`).join('')}</span><em>Hung ${E(fmt(h.at))}${h.when ? ' · ' + E(h.when) : ''}</em></div></div>
+
+      ${x.said ? `<section class="wmsec"><h2>In your words</h2><blockquote class="wmsaid">“${E(x.said)}”${x.saidAt ? `<cite>${E(x.saidAt)}</cite>` : ''}</blockquote></section>` : ''}
+
+      <section class="wmsec wmfilm"><div class="wmsh"><h2>The video I need from you</h2><span class="wmprog"><b>${d}</b> of ${n} filmed</span></div>
+        <ol class="wmshots">${(h.shots || []).map((s, j) => `<li class="${s.done ? 'done' : ''}"><label><input type="checkbox" data-wmshot="${E(s.id)}" ${s.done ? 'checked' : ''}><span class="wmn">${j + 1}</span></label><div><b>${E(s.t)}</b>${s.how ? `<p>${E(s.how).replace(/\n/g, '<br>')}</p>` : ''}</div></li>`).join('') || `<li class="wmnone">No shots yet. Add the first one below.</li>`}</ol>
+        <form data-wmform="shot" class="wmadd"><input placeholder="Add a shot you need to film" aria-label="New shot"><button class="wmbtn line">Add</button></form>
+      </section>
+
+      ${(h.lines || []).length ? `<section class="wmsec"><h2>Your lines</h2><p class="wmnote">Yours to say, your way. Type it here if you want it on the prompter.</p>
+        ${(h.lines || []).map(l => `<div class="wmline"><p>${E(l.q)}</p><textarea rows="2" data-wmline="${E(l.id)}" placeholder="Your words…">${E(l.a || '')}</textarea></div>`).join('')}</section>` : ''}
+
+      <section class="wmsec wmhand"><h2>Hand it over</h2>
+        <p>${d === n && n ? 'Every shot is filmed. ' : ''}Put the takes in <b>Movies › Pastor Who Builds Apps › Wemby Hall › ${E(h.folder || title(x))}</b>, then tell me <b>“make ${E(title(x))}.”</b> I take it from there to one approval screen.</p>
+        ${folder && H().openFolder ? `<button class="wmbtn" data-wmfolder="${E(folder)}">Open its folder</button>` : ''}
+        ${(h.make || []).length ? `<h3>What I’ll make from it</h3><ul class="wmmake">${h.make.map(m => `<li>${E(m)}</li>`).join('')}</ul>` : ''}
+      </section>
+
+      <section class="wmsec wmwork"><div class="wmsh"><h2>Work it</h2><span class="wmnote">${H().phone ? 'Double-tap' : 'Double-click'} to add a card. Drag the dot to connect two. It keeps getting better.</span></div>
+        <div class="wmb" data-wmb><div class="wmbl"><svg class="wmbs"></svg></div><div class="wmbz"><button data-wmz="1.2" aria-label="Zoom in">+</button><button data-wmz="0.83" aria-label="Zoom out">−</button><button data-wmz="fit">Fit</button><button data-wmz="add">Add a card</button></div></div>
+      </section>
+
+      ${links.length ? `<section class="wmsec"><h2>Hangs with</h2><div class="wmlinks">${links.map(l => `<a href="${E(linkHref(l))}" data-wmlink="${E(l)}">${E(linkName(l))}</a>`).join('')}</div></section>` : ''}
+      <p class="wmfoot"><button class="wmtxt" data-wmout>Take it off the wall</button></p>
+    </div>`;
+  }
+
+  /* ---------- the board ---------- */
+  const BV = {};
+  function board(x) { const h = x.hall; if (!h.board || typeof h.board !== 'object') h.board = { cards: [], links: [] }; if (!Array.isArray(h.board.cards)) h.board.cards = []; if (!Array.isArray(h.board.links)) h.board.links = []; return h.board; }
+  function drawBoard(el, x) {
+    const b = x.hall.board || { cards: [], links: [] }, v = BV[x.id] || (BV[x.id] = { x: 20, y: 20, z: H().phone ? .8 : 1, pend: true });
+    const L = el.querySelector('.wmbl');
+    L.querySelectorAll('.wmc').forEach(c => c.remove());
+    (b.cards || []).forEach(c => {
+      const d = document.createElement('div'); d.className = 'wmc ' + (c.by === 'claude' ? 'cl' : 'me'); d.dataset.c = c.id;
+      d.style.left = (c.x || 0) + 'px'; d.style.top = (c.y || 0) + 'px';
+      d.innerHTML = `<div class="wmcb"><span>${c.by === 'claude' ? 'Claude' : 'You'}</span><button class="wmcx" data-wmcx aria-label="Delete card">×</button></div><div class="wmct" contenteditable="true" spellcheck="true">${E(c.text)}</div><i class="wmdot" title="Drag to connect" aria-label="Connect"></i>`;
+      L.appendChild(d);
+    });
+    L.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
+    lines(el, x);
+  }
+  function lines(el, x) {
+    const s = el.querySelector('.wmbs'), b = x.hall.board || { links: [] };
+    const box = id => { const c = el.querySelector(`.wmc[data-c="${CSS.escape(id)}"]`); return c ? [c.offsetLeft + c.offsetWidth / 2, c.offsetTop + c.offsetHeight / 2] : null; };
+    s.innerHTML = (b.links || []).map(l => { const a = box(l.a), c = box(l.b); return a && c ? `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/>` : ''; }).join('');
+  }
+  function fit(el, x) {
+    const cs = [...el.querySelectorAll('.wmc')], vp = el.getBoundingClientRect(), v = BV[x.id]; if (!cs.length) { v.x = 20; v.y = 20; v.z = 1; return; }
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; cs.forEach(k => { a = Math.min(a, k.offsetLeft); b = Math.min(b, k.offsetTop); c = Math.max(c, k.offsetLeft + k.offsetWidth); d = Math.max(d, k.offsetTop + k.offsetHeight); });
+    v.z = Math.max(.35, Math.min(1.1, Math.min((vp.width - 40) / (c - a), (vp.height - 40) / (d - b)))); v.x = (vp.width - (c - a) * v.z) / 2 - a * v.z; v.y = (vp.height - (d - b) * v.z) / 2 - b * v.z;
+  }
+  function addCard(x, px, py, text) { const b = board(x), c = { id: 'wc' + id8(), by: 'jeremy', text: text || '', x: Math.round(px), y: Math.round(py), at: Date.now() }; b.cards.push(c); H().commit(true); return c; }
+  function bindBoard(el, x) {
+    const vp = el, v = () => BV[x.id];
+    const pt = ev => { const r = vp.getBoundingClientRect(), z = v().z; return { x: (ev.clientX - r.left - v().x) / z, y: (ev.clientY - r.top - v().y) / z }; };
+    let drag = null, lastTap = 0;
+    const apply = () => { v().pend = false; vp.querySelector('.wmbl').style.transform = `translate(${v().x}px,${v().y}px) scale(${v().z})`; };
+    vp.addEventListener('pointerdown', ev => {
+      if (ev.target.closest('.wmbz,.wmcx')) return;
+      const dot = ev.target.closest('.wmdot'), card = ev.target.closest('.wmc');
+      if (dot) { const id = card.dataset.c, ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); vp.querySelector('.wmbs').appendChild(ln); const p = pt(ev); drag = { kind: 'link', id, ln, sx: card.offsetLeft + card.offsetWidth / 2, sy: card.offsetTop + card.offsetHeight / 2 }; ln.setAttribute('x1', drag.sx); ln.setAttribute('y1', drag.sy); ln.setAttribute('x2', p.x); ln.setAttribute('y2', p.y); vp.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
+      if (card && !ev.target.closest('.wmct')) { const p = pt(ev); drag = { kind: 'card', card, id: card.dataset.c, dx: p.x - card.offsetLeft, dy: p.y - card.offsetTop, moved: false }; vp.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
+      if (card) return;
+      const now = Date.now();
+      if (now - lastTap < 320) { lastTap = 0; const p = pt(ev); addCard(x, p.x - 90, p.y - 30); drawBoard(vp, x); const c = vp.querySelector('.wmc:last-of-type .wmct'); if (c) setTimeout(() => c.focus(), 0); return; }
+      lastTap = now; drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, ox: v().x, oy: v().y }; vp.setPointerCapture(ev.pointerId);
+    });
+    vp.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      if (drag.kind === 'pan') { v().x = drag.ox + ev.clientX - drag.sx; v().y = drag.oy + ev.clientY - drag.sy; apply(); }
+      else if (drag.kind === 'card') { const p = pt(ev); drag.moved = true; drag.card.style.left = Math.round(p.x - drag.dx) + 'px'; drag.card.style.top = Math.round(p.y - drag.dy) + 'px'; lines(vp, x); }
+      else if (drag.kind === 'link') { const p = pt(ev); drag.ln.setAttribute('x2', p.x); drag.ln.setAttribute('y2', p.y); }
+    });
+    const up = ev => {
+      if (!drag) return; const d = drag; drag = null;
+      if (d.kind === 'card' && d.moved) { const c = board(x).cards.find(c => c.id === d.id); if (c) { c.x = d.card.offsetLeft; c.y = d.card.offsetTop; H().commit(true); } }
+      if (d.kind === 'link') { d.ln.remove(); const t = document.elementFromPoint(ev.clientX, ev.clientY), to = t && t.closest && t.closest('.wmc'); if (to && to.dataset.c !== d.id) { const b = board(x); if (!b.links.some(l => (l.a === d.id && l.b === to.dataset.c) || (l.b === d.id && l.a === to.dataset.c))) { b.links.push({ a: d.id, b: to.dataset.c }); H().commit(true); } } lines(vp, x); }
+    };
+    vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+    vp.addEventListener('wheel', ev => { ev.preventDefault(); const r = vp.getBoundingClientRect(); if (ev.ctrlKey || ev.metaKey) { const z0 = v().z, z = Math.max(.3, Math.min(2, z0 * Math.exp(-ev.deltaY / 300))), mx = ev.clientX - r.left, my = ev.clientY - r.top; v().x = mx - (mx - v().x) * z / z0; v().y = my - (my - v().y) * z / z0; v().z = z; } else { v().x -= ev.deltaX; v().y -= ev.deltaY; } apply(); }, { passive: false });
+    vp.addEventListener('click', ev => {
+      const z = ev.target.closest('[data-wmz]');
+      if (z) { const a = z.dataset.wmz; if (a === 'fit') fit(vp, x); else if (a === 'add') { const r = vp.getBoundingClientRect(); addCard(x, (r.width / 2 - v().x) / v().z - 90, (r.height / 2 - v().y) / v().z - 30); drawBoard(vp, x); const c = vp.querySelector('.wmc:last-of-type .wmct'); if (c) c.focus(); return; } else { const r = vp.getBoundingClientRect(), z0 = v().z, zz = Math.max(.3, Math.min(2, z0 * +a)), mx = r.width / 2, my = r.height / 2; v().x = mx - (mx - v().x) * zz / z0; v().y = my - (my - v().y) * zz / z0; v().z = zz; } apply(); return; }
+      const del = ev.target.closest('[data-wmcx]');
+      if (del) { const id = del.closest('.wmc').dataset.c, b = board(x), i = b.cards.findIndex(c => c.id === id); if (i < 0) return; const [it] = b.cards.splice(i, 1), ls = b.links.filter(l => l.a === id || l.b === id); b.links = b.links.filter(l => l.a !== id && l.b !== id); H().commit(true); drawBoard(vp, x); H().toast('Card deleted', () => { const bb = board(x); bb.cards.splice(i, 0, it); bb.links.push(...ls); }); }
+    });
+    vp.addEventListener('dblclick', ev => { if (H().phone || ev.target.closest('.wmc,.wmbz')) return; ev.preventDefault(); });
+    vp.addEventListener('focusout', ev => { const t = ev.target.closest && ev.target.closest('.wmct'); if (!t) return; const id = t.closest('.wmc').dataset.c, b = board(x), c = b.cards.find(c => c.id === id); const txt = t.innerText.trim(); if (!c) return; if (!txt) { b.cards = b.cards.filter(k => k.id !== id); b.links = b.links.filter(l => l.a !== id && l.b !== id); H().commit(true); drawBoard(vp, x); return; } if (c.text !== txt) { c.text = txt; if (c.by === 'claude') { c.by = 'jeremy'; t.closest('.wmc').className = 'wmc me'; } H().commit(true); } lines(vp, x); });
+  }
+
+  /* ---------- render + events ---------- */
+  function render(el) {
+    if (!el) return;
+    const a = document.activeElement; if (a && el.contains(a) && (a.isContentEditable || a.matches('input,textarea,select'))) return;
+    const cur = H().cur(), f = cur && find(cur);
+    el.innerHTML = f && f.x.hall && !f.x.hall.out ? room(cur) : gallery();
+    const bv = el.querySelector('[data-wmb]');
+    if (bv && f) { board(f.x); drawBoard(bv, f.x); bindBoard(bv, f.x); if (BV[f.x.id].pend) requestAnimationFrame(() => { const live = el.querySelector('[data-wmb]'), v = BV[f.x.id]; if (!live || !live.isConnected || !v.pend || live.getBoundingClientRect().width < 50) return; fit(live, f.x); v.pend = false; drawBoard(live, f.x); }); }
+    el.querySelectorAll('.wmroom textarea').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; });
+  }
+  let newKind = 'short';
+  function hang(x, k, extra) { x.hall = Object.assign({ at: Date.now(), by: 'jeremy', kind: k === 'shorts' ? 'short' : 'long', status: 'cooking', shots: [], lines: [], make: [], links: [], board: { cards: [], links: [] } }, extra || {}); }
+  function bind(el) {
+    if (el.dataset.wmbound) return; el.dataset.wmbound = '1';
+    el.addEventListener('click', ev => {
+      const t = ev.target;
+      const op = t.closest('[data-wmopen]'); if (op) { ev.preventDefault(); H().go(op.dataset.wmopen); return; }
+      if (t.closest('[data-wmback]')) { H().go(null); return; }
+      const kb = t.closest('[data-wmkind]'); if (kb) { newKind = kb.dataset.wmkind; kb.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === kb)); return; }
+      const cur = H().cur(), f = cur && find(cur);
+      const sb = t.closest('[data-wmst]'); if (sb && f) { const was = f.x.hall.status || 'cooking'; f.x.hall.status = sb.dataset.wmst; H().commit(); H().toast(sb.textContent, () => { f.x.hall.status = was; }); return; }
+      const fo = t.closest('[data-wmfolder]'); if (fo && H().openFolder) { H().openFolder(fo.dataset.wmfolder); return; }
+      if (t.closest('[data-wmout]') && f) { const btn = t.closest('[data-wmout]'); if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = 'Take it down? Tap again'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('armed'); btn.textContent = 'Take it off the wall'; } }, 3000); return; } f.x.hall.out = Date.now(); H().go(null); H().commit(); H().toast('Taken off the wall', () => { delete f.x.hall.out; }); return; }
+    });
+    el.addEventListener('change', ev => {
+      const c = ev.target.closest('[data-wmshot]'); if (!c) return; const f = find(H().cur()); if (!f) return;
+      const s = (f.x.hall.shots || []).find(s => s.id === c.dataset.wmshot); if (!s) return; s.done = c.checked;
+      const h = f.x.hall, all = (h.shots || []).length && (h.shots || []).every(s => s.done);
+      if (all && (h.status || 'cooking') === 'cooking') { h.status = 'footage'; H().commit(); H().toast('Every shot filmed. Hand it over and say “make ' + title(f.x) + '.”', null); return; }
+      H().commit(); });
+    el.addEventListener('focusout', ev => {
+      const t = ev.target, f = find(H().cur()); if (!f) return;
+      if (t.dataset && t.dataset.wmed) { const v = t.innerText.trim(), k = t.dataset.wmed; if ((f.x.hall[k] || '') !== v && !(k === 'title' && v === title(f.x))) { f.x.hall[k] = v; H().commit(true); } return; }
+      if (t.dataset && t.dataset.wmline) { const l = (f.x.hall.lines || []).find(l => l.id === t.dataset.wmline); if (l && (l.a || '') !== t.value) { l.a = t.value; H().commit(true); } }
+    });
+    el.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.wmed) { ev.preventDefault(); ev.target.blur(); } });
+    el.addEventListener('input', ev => { if (ev.target.matches('.wmroom textarea')) { ev.target.style.height = 'auto'; ev.target.style.height = ev.target.scrollHeight + 'px'; } });
+    el.addEventListener('submit', ev => {
+      const fm = ev.target.closest('[data-wmform]'); if (!fm) return; ev.preventDefault();
+      const S = H().S(), kind = fm.dataset.wmform;
+      if (kind === 'new') { const ta = fm.querySelector('textarea'), v = ta.value.trim(); if (!v) { ta.focus(); return; }
+        let x; if (newKind === 'short') { x = { id: 'sh-' + id8(), by: 'jeremy', text: v, said: v, at: Date.now(), status: 'idea' }; S.shorts.unshift(x); hang(x, 'shorts'); }
+        else { x = { id: 'c-' + id8(), by: 'jeremy', raw: 1, text: v, said: v, title: v.split(/[.!?\n]/)[0].slice(0, 70), at: Date.now() }; S.concepts.unshift(x); hang(x, 'concepts', { kind: 'long' }); }
+        ta.value = ''; H().commit(); H().toast('Hung in the Wemby Hall', () => { const a = newKind === 'short' ? S.shorts : S.concepts, i = a.indexOf(x); if (i >= 0) a.splice(i, 1); }); H().go(x.id); return; }
+      if (kind === 'pick') { const id = fm.querySelector('select').value, f = id && find(id); if (!f) return; const had = f.x.hall; if (had) delete had.out; else hang(f.x, f.k); H().commit(); H().toast('Hung in the Wemby Hall', () => { if (had) had.out = Date.now(); else delete f.x.hall; }); H().go(id); return; }
+      if (kind === 'shot') { const inp = fm.querySelector('input'), v = inp.value.trim(), f = find(H().cur()); if (!v || !f) return; (f.x.hall.shots = f.x.hall.shots || []).push({ id: 's' + id8(), t: v, done: false }); inp.value = ''; H().commit(); return; }
+    });
+  }
+  function count() { return all().length; }
+  function hangItem(id) { const f = find(id); if (!f) return false; if (f.x.hall) { delete f.x.hall.out; } else hang(f.x, f.k); H().commit(); return true; }
+  return { all, find, render, bind, count, hangItem, title };
+})();
+
 const clone = v => JSON.parse(JSON.stringify(v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtD = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
@@ -233,7 +439,7 @@ function removeFrom(arr, id, label) { const i = arr.findIndex(x => x.id === id);
 
 /* ---------------- routing ---------------- */
 const route = () => (location.hash || '#/today').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABOF = { today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'canvas', files: 'more', settings: 'more', money: 'more' };
+const TABOF = { wemby: 'more', today: 'today', ideas: 'ideas', claude: 'ideas', episodes: 'episodes', ep: 'episodes', more: 'more', promo: 'more', todos: 'more', canvas: 'canvas', files: 'more', settings: 'more', money: 'more' };
 let pendingRender = false;
 function typing() { const a = document.activeElement; return a && a.matches('input,textarea,select') && (a.closest('#view') || a.closest('#sheet')); }
 function softRender() { if (typing() || !$('#sheet').hidden) { pendingRender = true; return; } render(); }
@@ -247,7 +453,7 @@ function render() {
   $('#tabs').hidden = false;
   const tab = TABOF[r[0]] || 'today';
   $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false'));
-  const views = { today: vToday, ideas: vIdeas, claude: vClaude, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings, money: vMoney };
+  const views = { wemby: vWemby, today: vToday, ideas: vIdeas, claude: vClaude, episodes: vEpisodes, ep: vStory, more: vMore, promo: vPromo, todos: vTodos, canvas: vCanvas, files: vFiles, settings: vSettings, money: vMoney };
   const fn = views[r[0]] || vToday;
   v.innerHTML = fn(r);
   (AFTER[r[0]] || (() => { }))(r);
@@ -286,6 +492,7 @@ function vToday() {
   <button class="catch rc" data-act="bzsnap"><b>${ICON.camera}</b>Snap a receipt…</button>
   ${emptyShow ? `<div class="card" style="margin-top:14px"><b>Your show is on its way.</b><p class="muted small" style="margin:6px 0 0">${SET ? 'Open the PBA app on your Mac once. It sends your episodes, ideas and storyboards here, and keeps both in step from then on.' : 'This phone isn’t syncing yet. Connect it in Settings to bring your show over from the Mac.'}</p></div>` : ''}
   ${weekCard(next)}
+  ${wmToday()}
   ${next ? `<section class="next"><p class="nl"><span>Next shoot · ${esc(epLabel(next))}</span><span>${esc(next.role || STAGES[stageIx(next)][1])}</span></p>
     <h2>${esc(next.title || 'Untitled')}</h2>
     <p class="meter"><span><b>${beatsDone(next)}</b> of ${BEATS.length} beats</span><span><b>${jSteps(next.id).length}</b> journey steps</span><span><b>${blanks(next.yours)}</b> blanks</span></p>
@@ -764,7 +971,7 @@ function vMore() {
   const row = (href, ic, red, t, sub, cnt) => `<li><a href="${href}"><span class="ic${red ? ' r' : ''}">${ic}</span><span class="tx">${t}<small>${sub}</small></span>${cnt != null ? `<span class="cnt">${cnt}</span>` : ''}<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a></li>`;
   return `<h1 class="ptitle">Mo<span class="r">re</span></h1>
   <div class="h2"><h2>Make the show</h2></div>
-  <ul class="menu">${row('#/claude', ICON.ideas, 0, 'Claude ideas', 'Episodes Claude pitched, kept apart from yours', S.concepts.filter(c => c.by === 'claude' && c.ci).length)}${row('#/promo', ICON.film, 1, 'Promo videos', 'Short scripts and the prompter', S.shorts.length)}${row('#/canvas', ICON.canvas, 0, 'Canvas', 'Loose thoughts, grouped', S.canvas.notes.length)}${row('#/files', ICON.folder, 0, 'Files', 'What’s on your Mac', FILESDOC?.files?.length ?? null)}</ul>
+  <ul class="menu">${typeof WM !== 'undefined' && window.WMH ? row('#/wemby', WMICON, 1, 'Wemby Hall', 'The must-makes', WM.count() || null) : ''}${row('#/claude', ICON.ideas, 0, 'Claude ideas', 'Episodes Claude pitched, kept apart from yours', S.concepts.filter(c => c.by === 'claude' && c.ci).length)}${row('#/promo', ICON.film, 1, 'Promo videos', 'Short scripts and the prompter', S.shorts.length)}${row('#/canvas', ICON.canvas, 0, 'Canvas', 'Loose thoughts, grouped', S.canvas.notes.length)}${row('#/files', ICON.folder, 0, 'Files', 'What’s on your Mac', FILESDOC?.files?.length ?? null)}</ul>
   <div class="h2"><h2>Business</h2></div>
   <ul class="menu">${row('#/money', ICON.money, 1, 'Receipts &amp; expenses', 'Snap receipts, see what you spent', BZ.items.filter(x => x.confirm).length || null)}</ul>
   <div class="h2"><h2>Today</h2></div>
@@ -1149,6 +1356,24 @@ function weekCard(next) {
   ${col('Shoot', shoot, 'Nothing waiting to film')}${col('Post', post, 'Nothing ready to post yet')}${col('Open asks', asks, 'Nothing open. Go make something.')}
   <button class="btn line" data-act="weekok">Got it</button></section>`;
 }
+
+/* ---------------- Wemby Hall: the must-makes (same data and core as the Mac) ---------------- */
+window.WMH = {
+  S: () => S, commit: q => commit(!!q), toast: (m, u) => toast(m, u || null), phone: true,
+  cur: () => { const r = route(); return r[0] === 'wemby' ? (r[1] || null) : null; },
+  go: id => { try { document.activeElement && document.activeElement.blur(); } catch (_) { } location.hash = id ? '#/wemby/' + encodeURIComponent(id) : '#/wemby'; },
+  epHref: id => '#/ep/' + encodeURIComponent(id), shortHref: '#/promo', ideaHref: '#/ideas', openFolder: null, root: 'Movies › Pastor Who Builds Apps'
+};
+var WMICON = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="13" rx="1"/><rect x="7" y="8" width="10" height="7"/><path d="M12 2v3M9 21h6"/></svg>';
+function vWemby(r) { const f = r[1] && WM.find(r[1]); setTop(f ? WM.title(f.x) : 'Wemby Hall', f ? ['The Hall', '#/wemby'] : ['More', '#/more']); return '<div id="wm"></div>'; }
+AFTER.wemby = () => { const el = $('#wm'); if (!el) return; WM.bind(el); WM.render(el); };
+function wmToday() {
+  if (typeof WM === 'undefined' || !window.WMH) return '';
+  const l = WM.all(); if (!l.length) return '';
+  const top = l.find(f => (f.x.hall.status || 'cooking') !== 'made') || l[0], h = top.x.hall, n = (h.shots || []).length, d = (h.shots || []).filter(s => s.done).length;
+  return `<a class="wmtoday" href="#/wemby/${esc(top.x.id)}"><small>Wemby Hall · ${l.length} must-make${l.length === 1 ? '' : 's'}</small><b>${esc(WM.title(top.x))}</b>${n ? `<em>${d} of ${n} shots filmed</em>` : ''}</a>`;
+}
+if (['wemby', 'today', 'more', ''].includes(route()[0])) render();
 
 })();
 
