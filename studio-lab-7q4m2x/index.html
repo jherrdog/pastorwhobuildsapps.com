@@ -79,7 +79,7 @@ footer{background:#0b0b0b;color:#bbb;padding:28px max(5vw,16px);font-size:14px}
 </style>
 </head>
 <body>
-<nav class="top" aria-label="Sections"><b>Turnkey <span>Studios</span></b><a href="#problem">The problem</a><a href="#fix">How it works</a><a href="#packages">Packages</a><a href="#proof">See it</a><a href="#included">Included</a><a href="#faq">Questions</a><a href="#talk">Talk</a></nav>
+<nav class="top" aria-label="Sections"><b>Turnkey <span>Studios</span></b><a href="#problem">The problem</a><a href="#fix">How it works</a><a href="#packages">Packages</a><a href="#proof">See it</a><a href="#scope">Who does what</a><a href="#included">Included</a><a href="#faq">Questions</a><a href="#talk">Talk</a></nav>
 
 <header class="band dark">
  <div class="in hero">
@@ -107,7 +107,7 @@ footer{background:#0b0b0b;color:#bbb;padding:28px max(5vw,16px);font-size:14px}
  <div class="in">
   <h2>How it works</h2>
   <div class="three">
-   <div><div class="num">1</div><h3>We build it</h3><p>Cameras, mics, lights and sound panels, set up and tested in your room in days.</p></div>
+   <div><div class="num">1</div><h3>We build it</h3><p>Cameras, mics and lights, set up and tested in your room in days. Your facilities team handles wall mounting and power.</p></div>
    <div><div class="num">2</div><h3>You record</h3><p>Sit down and talk. Your team learns the whole thing in our training.</p></div>
    <div><div class="num">3</div><h3>It's done for you</h3><p>The software makes everything below from one recording. You approve once, and it posts to your channels.</p></div>
   </div>
@@ -137,6 +137,7 @@ footer{background:#0b0b0b;color:#bbb;padding:28px max(5vw,16px);font-size:14px}
     <div class="price" id="pprice"></div>
     <div class="after" id="pafter"></div>
     <ul class="hl" id="phl"></ul>
+    <p id="pfac" style="font-weight:700;border-left:4px solid var(--or);padding-left:10px"></p>
     <p class="small">Year one covers the gear, setup, training, software setup and the first year of license and support. After that you pay only the yearly license and support. Prices are estimates until we see your room.</p>
    </div>
   </div>
@@ -172,12 +173,24 @@ footer{background:#0b0b0b;color:#bbb;padding:28px max(5vw,16px);font-size:14px}
  </div>
 </section>
 
+
+<section class="band" id="scope">
+ <div class="in">
+  <h2>Who does what</h2>
+  <div class="three">
+   <div><h3>We do</h3><p>Design the room, choose and order the gear, set up and test everything that stands, plugs in or sits on the table, install the software, train your team, and support you after.</p></div>
+   <div><h3>Your facilities team does</h3><p>Wall mounting, wiring and power: hanging panels and signs, running cables through walls, adding outlets. For universities: the school's facilities team handles wall mounting, wiring and power.</p></div>
+   <div><h3>Why</h3><p>Most schools and buildings only let their own staff touch walls and electrical. It keeps your building safe, and your rules in charge.</p></div>
+  </div>
+ </div>
+</section>
+
 <section class="band or" id="included">
  <div class="in">
   <h2>Every package includes</h2>
   <ul class="inc">
    <li>All the gear<span>A clear list with links; swap anything you like</span></li>
-   <li>Setup<span>We place, mount, light and test it all, then record a test episode</span></li>
+   <li>Setup<span>We place, light and test it all, then record a test episode. Wall mounting, wiring and power are done by your facilities team</span></li>
    <li>Training<span>Hands-on, for the people who will run it</span></li>
    <li>The software<span>Episode, clips, thumbnail and posts from each recording</span></li>
    <li>Support and updates<span>A real person who answers, and fixes when platforms change</span></li>
@@ -192,7 +205,7 @@ footer{background:#0b0b0b;color:#bbb;padding:28px max(5vw,16px);font-size:14px}
   <details><summary>Who owns what we record?</summary><p>You do. The software runs on your own computer, and your recordings and everything made from them stay yours.</p></details>
   <details><summary>What if YouTube or TikTok change their rules?</summary><p>That is what the yearly support covers: updates and fixes when platforms change. We can't promise a platform will never change, but we keep up with it.</p></details>
   <details><summary>Can we choose our own gear?</summary><p>Yes. Every package has a gear list with links, and any item can be swapped. Buy it through your own purchasing, or have us buy it for you.</p></details>
-  <details><summary>What do we need to provide?</summary><p>A room, a Mac with Apple silicon (included in the University package), your own Claude plan from Anthropic, your own posting account (Upload-Post, about $24 a month when we checked) and your own social accounts. Building or soundproofing the room itself is not included.</p></details>
+  <details><summary>What do we need to provide?</summary><p>A room, a Mac with Apple silicon (included in the University package), your own Claude plan from Anthropic, your own posting account (Upload-Post, about $24 a month when we checked) and your own social accounts. Your facilities team handles wall mounting, wiring and power (at a university, the school's facilities team). Building or soundproofing the room itself is not included.</p></details>
   <details><summary>How long does it take?</summary><p>Setup takes one to five days on site, depending on the package (estimate). Training happens during setup, with follow-up calls after.</p></details>
  </div>
 </section>
@@ -336,6 +349,7 @@ function show(t){cur=t;const p=P[t],T=TIERS[t];
  $('look').src='img/'+t+'-look.jpg';$('look').alt='Illustration of the '+p[0]+' studio on camera';
  $('plan').src='img/'+t+'-plan.jpg';$('plan').alt='Floor plan of the '+p[0]+' studio';
  $('pname').textContent=p[0];$('pwho').textContent=p[1];$('pprice').textContent=f(p[2]);$('pafter').textContent='year one, '+p[3];
+ $('pfac').textContent=t==='university'?"The school's facilities team handles wall mounting, wiring and power.":"Your facilities team or your own contractor handles wall mounting, wiring and power.";
  $('phl').innerHTML=p[4].map(x=>'<li>'+esc(x)+'</li>').join('');
  const inc=T.items.filter(i=>i.on),add=T.items.filter(i=>!i.on);
  const row=(it)=>{const o=it.opts[0],sw=it.opts.slice(1);return `<div class="g"><div class="c">${esc(it.cat)}</div><div>${o.u?`<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.n)}</a>`:esc(o.n)}${o.q>1?' x'+o.q:''}</div><div class="p">${o.p?(o.s==='e'?'about ':'')+f(o.p*o.q):'Yours'}</div>${sw.length?`<div class="s">Swap: ${sw.map(x=>esc(x.n)+' ('+f(x.p*x.q)+')').join('; ')}</div>`:''}</div>`};
