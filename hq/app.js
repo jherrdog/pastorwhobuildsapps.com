@@ -313,14 +313,30 @@ const Merge = (() => {
 /* ---------------- storage ---------------- */
 const K = { doc: 'hq.doc', base: 'hq.base', sha: 'hq.sha', set: 'hq.settings', files: 'hq.files', jrn: 'hq.jrn', sup: 'hq.sup', last: 'hq.last' };
 const lget = (k, d = null) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-const lset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } };
+const lset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
+// His words: when the phone is full, drop the copies sync can fetch again; if it's still full, say so
+// on screen until a save works again.
+const fullKeys = new Set();
+const keep = (k, v) => {
+  let ok = lset(k, v);
+  if (!ok) { lset(K.jrn, null); lset(K.files, null); ok = lset(k, v); }
+  ok ? fullKeys.delete(k) : fullKeys.add(k);
+  let n = document.getElementById('fullnote');
+  if (!fullKeys.size) { if (n) n.remove(); return; }
+  if (n) return;
+  n = document.createElement('div'); n.id = 'fullnote'; n.setAttribute('role', 'alert');
+  n.textContent = 'This iPhone is out of room, so your newest changes are only kept while the app stays open. '
+    + (SET ? 'Stay online so they reach your Mac, and free up space on the iPhone.' : 'Free up space on the iPhone before closing the app.');
+  n.onclick = () => n.remove();
+  document.body.appendChild(n);
+};
 let S = norm(lget(K.doc));
 let BASE = lget(K.base);
 let SHA = lget(K.sha);
 let FILESDOC = lget(K.files);
 let JDOC = lget(K.jrn);
 const superseded = new Set(lget(K.sup, []));
-const persist = () => lset(K.doc, S);
+const persist = () => keep(K.doc, S);
 
 /* Settings live in localStorage and in a first-party cookie, so setting up in Safari carries over when you
    Add to Home Screen (iOS copies the site's cookies into the new app at that moment). */
@@ -1064,7 +1080,7 @@ const KB = { doc: 'hq.biz', base: 'hq.bizbase', sha: 'hq.bizsha', sup: 'hq.bizsu
 const bzNorm = d => ({ items: Array.isArray(d && d.items) ? d.items.filter(x => x && x.id) : [] });
 let BZ = bzNorm(lget(KB.doc)), BZBASE = lget(KB.base), BZSHA = lget(KB.sha), bzYear = new Date().getFullYear();
 const bzSup = new Set(lget(KB.sup, []));
-const bzPersist = () => lset(KB.doc, BZ);
+const bzPersist = () => keep(KB.doc, BZ);
 const bzToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const bzMoney = c => ((c || 0) / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const bzParse = v => { const n = parseFloat(String(v || '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : null; };
