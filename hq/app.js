@@ -583,12 +583,12 @@ function moveCI(id) {
 
 function newEpisode(fields = {}) { const n = Math.max(0, ...S.episodes.map(e => +e.n || 0)) + 1; const e = { id: uid(), n, title: '', stage: 'idea', ...fields }; S.episodes.push(e); return e; }
 function promote(id) {
-  const c = S.concepts.find(x => x.id === id); if (!c) return;
-  S.concepts = S.concepts.filter(x => x.id !== id);
+  const ci = S.concepts.findIndex(x => x.id === id); if (ci < 0) return;
+  const [c] = S.concepts.splice(ci, 1);
   const { id: _i, raw, text, at, question, source, ...rest } = c;
   const e = newEpisode(raw ? { title: (text || '').split('\n')[0].slice(0, 70), build: text || '', by: c.by || 'jeremy', said: text || '', saidAt: fmtD(at) } : { ...rest, ...(c.pack ? { id: c.pack } : {}), faith: question || '', prod: source ? 'From: ' + source : '' });
   if (isMine(e)) e.slot = e.n;
-  commit(); toast(epLabel(e) + ' added to the run');
+  commit(); toast(epLabel(e) + ' added to the run', () => { S.episodes = S.episodes.filter(y => y.id !== e.id); S.concepts.splice(ci, 0, c); history.back(); });
   location.hash = '#/ep/' + e.id;
 }
 
